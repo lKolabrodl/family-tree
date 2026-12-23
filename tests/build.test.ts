@@ -51,7 +51,7 @@ test('Изменения видны после пересборки. Ошибк�
         mother: {id: 'm', firstName: name},
         father: {id: 'f', firstName: 'Павел'},
         children: [
-          {id: 'a', firstName: 'Анна'},
+          {id: 'a', firstName: 'Анна', gender: 'female', birthDate: '08.02.1922', deathDate: '11.12.1998'},
           {id: 'b', firstName: 'Лев'},
         ],
       }),
@@ -60,6 +60,10 @@ test('Изменения видны после пересборки. Ошибк�
   await build();
   await put('Нина');
   const lib = library(await tree());
+  assert.equal(lib.profile('a').person.gender, 'female');
+  assert.equal(lib.profile('a').person.birthDate, '08.02.1922');
+  assert.equal(lib.profile('a').person.deathDate, '11.12.1998');
+  assert.equal(lib.profile('f').person.gender, 'male');
   assert.equal(lib.search('Вера').items.length, 1);
   assert.equal(lib.branch('m', 3).people.m.firstName, 'Вера');
   assert.equal(lib.branch('constructor', 3).focusId, 'a');

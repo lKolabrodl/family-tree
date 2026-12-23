@@ -20,6 +20,18 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
+.person,
+.profile .portrait,
+.row .portrait,
+.connections > *,
+.overview .mark,
+.overview path,
+.family-line {
+  --accent: oklch(39% 0.1 var(--hue, 165));
+  --wire: oklch(60% 0.135 var(--hue, 165));
+  --avatar-bg: color-mix(in srgb, var(--wire) 70%, white);
+  --tint: oklch(92% 0.052 var(--hue, 165));
+}
 body,
 h1,
 h2,

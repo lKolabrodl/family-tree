@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/person.schema.json",
   "firstName": "Нина",
+  "gender": "female",
   "lastName": "Соколова",
   "patronymic": "Глебовна",
-  "birthYear": 1949,
-  "avatar": "nina.webp"
+  "birthYear": 1949
 }

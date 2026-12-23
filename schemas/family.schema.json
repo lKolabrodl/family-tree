@@ -31,6 +31,14 @@
               "maxLength": 120,
               "description": "Имя"
             },
+            "gender": {
+              "description": "Пол для выбора портрета без фотографии. male — мужской, female — женский.",
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
             "lastName": {
               "description": "Фамилия",
               "type": "string",
@@ -49,14 +57,24 @@
               "minLength": 1,
               "maxLength": 120
             },
+            "birthDate": {
+              "description": "Дата рождения в формате ДД.ММ.ГГГГ",
+              "type": "string",
+              "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+            },
+            "deathDate": {
+              "description": "Дата смерти в формате ДД.ММ.ГГГГ",
+              "type": "string",
+              "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+            },
             "birthYear": {
-              "description": "Год рождения",
+              "description": "Год рождения, если полная дата неизвестна",
               "type": "integer",
               "minimum": 1,
               "maximum": 9999
             },
             "deathYear": {
-              "description": "Год смерти",
+              "description": "Год смерти, если полная дата неизвестна",
               "type": "integer",
               "minimum": 1,
               "maximum": 9999
@@ -146,6 +164,14 @@
               "maxLength": 120,
               "description": "Имя"
             },
+            "gender": {
+              "description": "Пол для выбора портрета без фотографии. male — мужской, female — женский.",
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
             "lastName": {
               "description": "Фамилия",
               "type": "string",
@@ -164,14 +190,24 @@
               "minLength": 1,
               "maxLength": 120
             },
+            "birthDate": {
+              "description": "Дата рождения в формате ДД.ММ.ГГГГ",
+              "type": "string",
+              "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+            },
+            "deathDate": {
+              "description": "Дата смерти в формате ДД.ММ.ГГГГ",
+              "type": "string",
+              "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+            },
             "birthYear": {
-              "description": "Год рождения",
+              "description": "Год рождения, если полная дата неизвестна",
               "type": "integer",
               "minimum": 1,
               "maximum": 9999
             },
             "deathYear": {
-              "description": "Год смерти",
+              "description": "Год смерти, если полная дата неизвестна",
               "type": "integer",
               "minimum": 1,
               "maximum": 9999
@@ -263,6 +299,14 @@
                 "maxLength": 120,
                 "description": "Имя"
               },
+              "gender": {
+                "description": "Пол для выбора портрета без фотографии. male — мужской, female — женский.",
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ]
+              },
               "lastName": {
                 "description": "Фамилия",
                 "type": "string",
@@ -281,14 +325,24 @@
                 "minLength": 1,
                 "maxLength": 120
               },
+              "birthDate": {
+                "description": "Дата рождения в формате ДД.ММ.ГГГГ",
+                "type": "string",
+                "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+              },
+              "deathDate": {
+                "description": "Дата смерти в формате ДД.ММ.ГГГГ",
+                "type": "string",
+                "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+              },
               "birthYear": {
-                "description": "Год рождения",
+                "description": "Год рождения, если полная дата неизвестна",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 9999
               },
               "deathYear": {
-                "description": "Год смерти",
+                "description": "Год смерти, если полная дата неизвестна",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 9999

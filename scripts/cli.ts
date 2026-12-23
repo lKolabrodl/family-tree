@@ -31,12 +31,12 @@ async function run() {
       mother: 'mother.json',
       children: ['me.json'],
     });
-    for (const [file, firstName] of [
-      ['father', 'Папа'],
-      ['mother', 'Мама'],
+    for (const [file, firstName, gender] of [
+      ['father', 'Папа', 'male'],
+      ['mother', 'Мама', 'female'],
       ['me', 'Я'],
     ]) {
-      await save(join(home, file + '.json'), {$schema: '../../schemas/person.schema.json', firstName});
+      await save(join(home, file + '.json'), {$schema: '../../schemas/person.schema.json', firstName, gender});
     }
     console.log('Готово. Заполни анкеты в data/home, проверь ID командой npm run ids и запусти npm run dev.');
     return;

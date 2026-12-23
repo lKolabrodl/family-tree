@@ -1,7 +1,7 @@
 import {readdir, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {familySchema, type Entry, type Family, type Member} from './schema.ts';
+import {familySchema, isoDate, type Entry, type Family, type Member} from './schema.ts';
 import {batches, readJson, readManifest, type Input} from './manifest.ts';
 import type {Tree} from '../src/tree.ts';
 
@@ -26,6 +26,23 @@ const personId = (entry: Member) => (typeof entry === 'string' ? entry : entry.i
 const addUnique = (ids: string[], id: string) => {
   if (!ids.includes(id)) ids.push(id);
 };
+
+function normalizeDates(person: Entry, file: string) {
+  for (const [date, year] of [['birthDate', 'birthYear'], ['deathDate', 'deathYear']] as const) {
+    const value = person[date];
+    if (!value) continue;
+    const yyyy = Number(value.slice(-4));
+    if (person[year] !== undefined && person[year] !== yyyy) {
+      throw new Error(file + ': у ' + person.id + ' не совпадают ' + year + ' и ' + date);
+    }
+    person[year] = yyyy;
+  }
+  const {birthYear, deathYear, birthDate, deathDate} = person;
+  if (birthYear && deathYear && deathYear < birthYear) throw new Error(file + ': у ' + person.id + ' год смерти раньше года рождения');
+  if (birthDate && deathDate && isoDate(deathDate) < isoDate(birthDate)) {
+    throw new Error(file + ': у ' + person.id + ' дата смерти раньше даты рождения');
+  }
+}
 
 function checkCycles(people: Tree['people']) {
   const done = new Set<string>();
@@ -79,10 +96,9 @@ export function mergeFamilies(inputs: Input[], demo = false, initialId?: string)
       used.add(id);
       if (typeof m === 'string') continue;
       if (definedIn.has(id)) throw new Error(file + ': анкета ' + id + ' уже есть в ' + definedIn.get(id) + '. Используй ссылку по id.');
-      if (m.deathYear && m.birthYear && m.deathYear < m.birthYear)
-        throw new Error(file + ': у ' + id + ' год смерти раньше года рождения');
       definedIn.set(id, file);
       people[id] = {...m, children: [], partners: []};
+      normalizeDates(people[id], file);
       if (folder) people[id].folder = folder;
     }
     families.push({file, data, members});
@@ -92,6 +108,8 @@ export function mergeFamilies(inputs: Input[], demo = false, initialId?: string)
     for (const m of members) {
       if (!people[personId(m)]) throw new Error(file + ': нет анкеты для ' + personId(m));
     }
+    if (data.father) people[personId(data.father)].gender ??= 'male';
+    if (data.mother) people[personId(data.mother)].gender ??= 'female';
     if (data.father && data.mother) {
       const f = personId(data.father),
         m = personId(data.mother);

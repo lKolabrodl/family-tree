@@ -1,3 +1,4 @@
+import {cp} from 'node:fs/promises';
 import {join} from 'node:path';
 import {baseDir, source} from './data.ts';
 import {buildArchive, prepare, publish} from './prepare.ts';
@@ -13,6 +14,7 @@ if (process.argv.includes('--data')) {
   const {build} = await import('vite');
   await publish(output, async next => {
     await build({build: {outDir: next}});
+    await cp(join(baseDir, 'assets/avatars'), join(next, 'assets/avatars'), {recursive: true});
     await prepare(storage, join(next, 'archive'), archive);
   });
 }

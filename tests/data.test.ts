@@ -9,6 +9,7 @@ import {jsonSchema} from '../scripts/schema.ts';
 import {generations, layout} from '../src/layout.ts';
 import {library} from '../src/library.ts';
 import {surnameKey, surnameNumbers} from '../src/surnames.ts';
+import {lifeDates, years} from '../src/tree.ts';
 
 const a = {id: 'a', firstName: 'Ира'};
 const b = {id: 'b', firstName: 'Борис'};
@@ -22,6 +23,57 @@ test('Порядок файлов не влияет на ссылки. Отче�
   assert.deepEqual(tree.people.c, {...c, father: 'b', mother: 'a', children: [], partners: []});
   assert.equal(tree.rootId, 'c');
   assert.deepEqual(tree, merge(f2, f1));
+});
+
+test('Полные даты дают годы для дерева и поиска, можно указать только одну из них', () => {
+  const tree = merge({children: [
+    {...a, birthDate: '29.02.2000', deathDate: '12.03.2020'},
+    {...b, birthYear: 1925, deathDate: '15.07.2005'},
+    {...c, birthDate: '01.01.1980'},
+    {id: 'd', firstName: 'Иван', deathDate: '17.05.1903'},
+  ]});
+  assert.equal(years(tree.people.a), '2000 – 2020');
+  assert.equal(years(tree.people.b), '1925 – 2005');
+  assert.equal(years(tree.people.c), '1980');
+  assert.equal(tree.people.d.birthYear, undefined);
+  assert.equal(tree.people.d.deathYear, 1903);
+  const lib = library(tree);
+  assert.equal(lib.search('2000').items[0].id, 'a');
+  assert.equal(lib.search('15.07.2005').items[0].id, 'b');
+});
+
+test('Возраст в карточке считается на день смерти или на текущую местную дату', () => {
+  const person = {...a, birthDate: '12.11.2000'};
+  const deceased = merge({children: [{...person, deathDate: '5.12.2020'}]}).people.a;
+  assert.equal(lifeDates(deceased), '12.11.2000 – 05.12.2020 (20 лет)');
+  assert.equal(lifeDates({...person, deathDate: '11.11.2020'}), '12.11.2000 – 11.11.2020 (19 лет)');
+  assert.equal(lifeDates({...person, deathDate: '12.11.2000'}), '12.11.2000 – 12.11.2000 (меньше года)');
+  assert.equal(lifeDates(person, new Date(2022, 10, 11)), '12.11.2000 (21 год)');
+  assert.equal(lifeDates(person, new Date(2022, 10, 12)), '12.11.2000 (22 года)');
+  assert.equal(lifeDates(person, new Date(2012, 0, 1)), '12.11.2000 (11 лет)');
+});
+
+test('При неполных датах карточка показывает известные годы и пропускает неизвестный возраст', () => {
+  assert.equal(lifeDates({...a, birthYear: 1917, deathYear: 2004}), '1917 – 2004 (87 лет)');
+  assert.equal(lifeDates({...a, birthYear: 1996}, new Date(2026, 8, 1)), '1996 (30 лет)');
+  assert.equal(lifeDates({...a, birthDate: '22.08.1940', deathYear: 2011}), '22.08.1940 – 2011 (71 год)');
+  assert.equal(lifeDates({...a, deathYear: 2004}), '? – 2004');
+  assert.equal(lifeDates(a), '');
+});
+
+test('Невозможные даты, несовпадение годов и смерть раньше рождения отклоняются', () => {
+  for (const extra of [
+    {birthDate: '29.02.1900'},
+    {birthDate: '31.04.2001'},
+    {birthDate: '1.1.01'},
+    {deathDate: '10.05.0000'},
+    {birthYear: 1990, birthDate: '01.02.1991'},
+    {deathYear: 2020, deathDate: '11.11.2021'},
+    {birthDate: '10.10.1999', deathYear: 1998},
+    {birthDate: '01.09.1944', deathDate: '31.08.1944'},
+  ]) {
+    assert.throws(() => merge({children: [{...a, ...extra}]}), /0.json/);
+  }
 });
 
 test('Половина семьи может быть пока неизвестна', () => {

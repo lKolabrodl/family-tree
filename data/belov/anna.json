@@ -1,10 +1,10 @@
 {
   "$schema": "../../schemas/person.schema.json",
   "firstName": "Анна",
+  "gender": "female",
   "lastName": "Белова",
   "patronymic": "Олеговна",
-  "birthYear": 1996,
-  "avatar": "anna.webp",
+  "birthDate": "14.05.1996",
   "descriptionFile": "anna.md",
   "photos": [
     {

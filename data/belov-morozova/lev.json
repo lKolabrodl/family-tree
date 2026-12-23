@@ -1,9 +1,9 @@
 {
   "$schema": "../../schemas/person.schema.json",
   "firstName": "Лев",
+  "gender": "male",
   "lastName": "Белов",
   "patronymic": "Яковлевич",
-  "birthYear": 1944,
-  "deathYear": 2017,
-  "avatar": "lev.webp"
+  "birthDate": "12.03.1944",
+  "deathDate": "08.11.2017"
 }

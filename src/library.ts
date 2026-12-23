@@ -29,7 +29,7 @@ export function library(tree: Tree) {
           collator.compare(a.firstName, b.firstName) ||
           a.id.localeCompare(b.id),
       )
-      .map(p => ({p, text: clean([fullName(p), p.maidenName, years(p)].filter(Boolean).join(' '))}));
+      .map(p => ({p, text: clean([fullName(p), p.maidenName, p.birthDate, p.deathDate, years(p)].filter(Boolean).join(' '))}));
     const words = clean(query).split(/\s+/);
     const items: Person[] = [];
     for (const {p, text} of index) {
@@ -70,7 +70,8 @@ export function library(tree: Tree) {
       photos: [],
     };
   }
-  return {branch, profile, search, families};
+  const person = (id: string): Person | undefined => people[id];
+  return {branch, profile, person, search, families};
 }
 
 export type Library = ReturnType<typeof library>;

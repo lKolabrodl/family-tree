@@ -7,6 +7,13 @@ const id = z
   .regex(/^[a-z0-9][a-z0-9_-]{0,383}$/, 'Начни id с буквы a–z или цифры. Дальше можно использовать и знаки - или _.');
 const name = z.string().trim().min(1).max(120);
 const year = z.int().min(1).max(9999);
+export const isoDate = (date: string) => date.split('.').reverse().join('-');
+const calendarDate = z.iso.date();
+const date = z
+  .string()
+  .regex(/^(0?[1-9]|[12]\d|3[01])\.(0?[1-9]|1[012])\.(?!0000)\d{4}$/, 'Укажи дату в формате ДД.ММ.ГГГГ')
+  .overwrite(value => value.replace(/\b\d(?=\.)/g, '0$&'))
+  .refine(value => calendarDate.safeParse(isoDate(value)).success, 'Проверь, существует ли такая дата');
 const photo = z
   .string()
   .max(200)
@@ -21,11 +28,14 @@ const picture = z.union([
 const person = z.strictObject({
   id: id.describe('Уникальный id человека. В других семьях укажи только эту строку.'),
   firstName: name.describe('Имя'),
+  gender: z.enum(['male', 'female']).optional().describe('Пол для выбора портрета без фотографии. male — мужской, female — женский.'),
   lastName: name.optional().describe('Фамилия'),
   maidenName: name.optional().describe('Девичья фамилия для цвета ветви и поиска. Не меняет ID.'),
   patronymic: name.optional().describe('Отчество'),
-  birthYear: year.optional().describe('Год рождения'),
-  deathYear: year.optional().describe('Год смерти'),
+  birthDate: date.optional().describe('Дата рождения в формате ДД.ММ.ГГГГ'),
+  deathDate: date.optional().describe('Дата смерти в формате ДД.ММ.ГГГГ'),
+  birthYear: year.optional().describe('Год рождения, если полная дата неизвестна'),
+  deathYear: year.optional().describe('Год смерти, если полная дата неизвестна'),
   description: z.string().trim().min(1).optional().describe('Описание. Можно использовать Markdown.'),
   descriptionFile: z
     .string()

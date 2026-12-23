@@ -56,9 +56,12 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         const person: Person = {
           id,
           firstName,
+          gender: p.gender,
           lastName,
           maidenName: p.maidenName,
           patronymic,
+          birthDate: p.birthDate,
+          deathDate: p.deathDate,
           birthYear,
           deathYear,
           father,

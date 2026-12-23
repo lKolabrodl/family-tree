@@ -1,10 +1,9 @@
 import React, {lazy, Suspense, useState, useEffect} from 'react';
 import {TreeDeciduous} from 'lucide-react';
-import {fullName, years, type Person, type Detail} from '../../tree';
+import {fullName, lifeDates, type Person, type Detail} from '../../tree';
 import {get} from '../../load';
 import type {Library} from '../../library';
 import {Row} from '../Row/Row';
-import {CopyId} from '../CopyId/CopyId';
 import {Portrait} from '../Portrait/Portrait';
 import {Album} from '../Album/Album';
 import {Lightbox} from '../Lightbox/Lightbox';
@@ -24,6 +23,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
   const [error, fail] = useState<string>('');
   const [tab, view] = useState<string>('Родные');
   const detail = {...archive.profile(p.id), ...extra};
+  const dates = lifeDates(p);
 
   const _enlarge = (i: number): void => {
     select(i);
@@ -56,8 +56,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
         <Portrait person={p} />
         <h2 id="modal-title">{fullName(p)}</h2>
         {tab !== 'Фото' && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
-        {years(p) && <p>{p.birthYear && !p.deathYear ? 'Год рождения ' + p.birthYear : years(p)}</p>}
-        {tab !== 'Фото' && <CopyId id={p.id} />}
+        {dates && <p className="profile-dates">{dates}</p>}
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
       </div>
       {error && (

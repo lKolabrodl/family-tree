@@ -1,5 +1,3 @@
-@use '../../family';
-
 .family-picker {
   h2 { padding-right: 28px; }
 
@@ -23,7 +21,6 @@
 }
 
 .family-line {
-  @include family.colors;
   display: flex;
   align-items: center;
   border-radius: 10px;

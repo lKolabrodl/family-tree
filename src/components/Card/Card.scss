@@ -29,8 +29,9 @@ h3 {
   margin-bottom: 13px;
   font-size: 35px;
 }
-.profile .copy-id + .primary {
-  margin-top: 10px;
+.profile-dates {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
 }
 .compact-profile {
   display: grid;
@@ -48,7 +49,7 @@ h3 {
 .compact-profile h2 {
   font-size: 18px;
 }
-.compact-profile p {
+.compact-profile .profile-dates {
   margin: 2px 0;
   font-size: 13px;
 }

@@ -18,13 +18,13 @@ const surnames =
     ' ',
   );
 const roots = [
-  ['anna', 'Анна', 'Белов', 1996],
-  ['oleg', 'Олег', 'Белов', 1970],
-  ['irina', 'Ирина', 'Орлов', 1972],
-  ['lev', 'Лев', 'Белов', 1944],
-  ['vera', 'Вера', 'Морозов', 1947],
-  ['ivan', 'Иван', 'Орлов', 1946],
-  ['nina', 'Нина', 'Соколов', 1949],
+  ['Анна', 'Белов', 1996],
+  ['Олег', 'Белов', 1970],
+  ['Ирина', 'Орлов', 1972],
+  ['Лев', 'Белов', 1944],
+  ['Вера', 'Морозов', 1947],
+  ['Иван', 'Орлов', 1946],
+  ['Нина', 'Соколов', 1949],
 ] as const;
 
 function patronymic(name: string, female: boolean) {
@@ -49,15 +49,15 @@ export function thousandFamilies() {
     const female = i % 2 === 1;
     const child = Math.floor(i / 2);
     const group = female ? women : men;
-    const firstName = known?.[1] ?? group[pick(group.length)];
-    lineage[i] = known?.[2] ?? (female ? surnames[pick(surnames.length)] : lineage[child]);
-    const birthYear = known?.[3] ?? people[child].birthYear! - (female ? 21 : 23) - pick(11);
+    const firstName = known?.[0] ?? group[pick(group.length)];
+    lineage[i] = known?.[1] ?? (female ? surnames[pick(surnames.length)] : lineage[child]);
+    const birthYear = known?.[2] ?? people[child].birthYear! - (female ? 21 : 23) - pick(11);
     const p: DirectoryPerson = {
       firstName,
+      gender: female ? 'female' : 'male',
       lastName: lineage[i] + (female ? 'а' : ''),
       birthYear,
     };
-    if (known) p.avatar = known[0] + '.webp';
     if (birthYear < 1930) p.deathYear = birthYear + 52 + pick(37);
     people[i] = p;
   }
@@ -101,24 +101,15 @@ export async function thousandDemo(dir = join(baseDir, 'demo-1000'), withPhotos 
     await save(join(path, 'family.json'), family);
     const files = new Set<string>();
     for (const [file, p] of Object.entries(members)) {
-      if (!withPhotos) {
-        delete p.avatar;
-        delete p.photos;
-      }
+      if (!withPhotos) delete p.photos;
       await save(join(path, file), {$schema: '../../schemas/person.schema.json', ...p});
-      if (p.avatar) files.add(p.avatar);
       for (const item of p.photos ?? []) {
         files.add(typeof item === 'string' ? item : item.file);
       }
     }
     if (files.size) await mkdir(join(path, 'photos'));
     for (const name of files) {
-      const owner = ['lev.webp', 'vera.webp'].includes(name)
-        ? 'belov-morozova'
-        : ['ivan.webp', 'nina.webp'].includes(name)
-          ? 'orlov-sokolova'
-          : 'belov';
-      await copyFile(join(defaultDir, owner, 'photos', name), join(path, 'photos', name));
+      await copyFile(join(defaultDir, 'belov', 'photos', name), join(path, 'photos', name));
     }
   });
   await save(join(dir, 'tree.json'), {

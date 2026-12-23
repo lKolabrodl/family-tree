@@ -1,6 +1,7 @@
 import React, {useMemo} from 'react';
 import {fullName, shortName, years, type Person} from '../../tree';
 import {familyStyle, type Scene} from '../../layout';
+import {Portrait} from '../Portrait/Portrait';
 import './Overview.scss';
 
 interface IOverviewProps {
@@ -37,7 +38,6 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
     if (cx < -130 || cx > w + 130 || cy < -100 || cy > h + 100) continue;
     const name = shortName(p);
     const text = label ? (slot >= name.length * 8.6 + 12 ? name : p.firstName) : '';
-    const initials = (p.firstName[0] + (p.lastName?.[0] || '')).toUpperCase();
     const size = Math.min(17, row * 0.19, slot / (text.length * 0.63 + 1));
     const title = fullName(p) + ' ' + years(p);
     labels.push(
@@ -58,21 +58,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
         }}
       >
         <title>{title}</title>
-        <circle r={r} fill={r < 9 ? 'var(--accent)' : 'var(--tint)'} stroke={r >= 9 ? 'var(--wire)' : 'none'} strokeWidth={1.3} />
-        {r >= 9 &&
-          (p.avatar ? (
-            <image
-              href={p.avatar}
-              x={2 - r}
-              y={2 - r}
-              width={2 * r - 4}
-              height={2 * r - 4}
-              clipPath="circle(50%)"
-              preserveAspectRatio="xMidYMid slice"
-            />
-          ) : (
-            <text dominantBaseline="central" fontSize={Math.min(23, r * 0.9)} fill="var(--accent)">{initials}</text>
-          ))}
+        {r < 9 ? <circle r={r} fill="var(--accent)" /> : <Portrait person={p} radius={r} />}
         {label && (
           <text y={r + size + 2} fontSize={size} fill="var(--ink)">{text}</text>
         )}

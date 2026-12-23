@@ -1,9 +1,12 @@
 export type Person = {
   id: string;
   firstName: string;
+  gender?: 'female' | 'male';
   lastName?: string;
   maidenName?: string;
   patronymic?: string;
+  birthDate?: string;
+  deathDate?: string;
   birthYear?: number;
   deathYear?: number;
   avatar?: string;
@@ -46,4 +49,27 @@ export const shortName = (p: Person) => [p.firstName, p.lastName].filter(Boolean
 export function years(p: Person) {
   if (p.deathYear) return (p.birthYear ?? '?') + ' – ' + p.deathYear;
   return p.birthYear ? String(p.birthYear) : '';
+}
+
+const ageFormat = new Intl.NumberFormat('ru', {style: 'unit', unit: 'year', unitDisplay: 'long'});
+
+function monthDay(date: string): number {
+  const [day, month] = date.split('.').map(Number);
+  return month * 100 + day;
+}
+
+export function lifeDates(p: Person, today = new Date()): string {
+  const birth = p.birthDate ?? p.birthYear;
+  const death = p.deathDate ?? p.deathYear;
+  if (!birth) return death ? '? – ' + death : '';
+  const dates = death ? birth + ' – ' + death : String(birth);
+  const start = p.birthYear ?? Number(p.birthDate?.slice(-4));
+  const end = p.deathYear ?? (p.deathDate ? Number(p.deathDate.slice(-4)) : today.getFullYear());
+  let age = end - start;
+  if (p.birthDate && (p.deathDate || !death)) {
+    const until = p.deathDate ? monthDay(p.deathDate) : (today.getMonth() + 1) * 100 + today.getDate();
+    if (until < monthDay(p.birthDate)) age--;
+  }
+  if (age < 0) return dates;
+  return dates + ' (' + (age === 0 ? 'меньше года' : ageFormat.format(age)) + ')';
 }

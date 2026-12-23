@@ -1,6 +1,7 @@
 {
   "$schema": "../../schemas/person.schema.json",
   "firstName": "Максим",
+  "gender": "male",
   "lastName": "Орлов",
   "patronymic": "Павлович",
   "birthYear": 2003

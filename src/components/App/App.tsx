@@ -14,14 +14,16 @@ import './App.scss';
 export const App: React.FC = () => {
   const [archive, setArchive] = useState<Library>();
   const [error, fail] = useState<string>('');
-  const [target, setTarget] = useState<string>(() => location.hash.slice(1));
-  const [panel, show] = useState<'search' | 'families' | Person | null>(null);
+  const [url, setUrl] = useState<URL>(() => new URL(location.href));
+  const [picker, show] = useState<'search' | 'families' | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
-  const [requested, request] = useState<number>(() => {
-    const depth = Number(new URLSearchParams(location.search).get('depth'));
-    return Number.isInteger(depth) && depth >= 2 && depth <= 10 ? depth : 3;
-  });
   const [stats, measure] = useState<Transfer>();
+  const target = url.hash.slice(1);
+  const depthParam = Number(url.searchParams.get('depth'));
+  const requested = Number.isInteger(depthParam) && depthParam >= 2 && depthParam <= 10 ? depthParam : 3;
+  const cardId = url.searchParams.get('card');
+  const card = cardId ? archive?.person(cardId) : undefined;
+  const panel = card ?? picker;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,17 +39,19 @@ export const App: React.FC = () => {
   const scope = useMemo(() => archive?.branch(target, requested), [archive, target, requested]);
   const tree = useMemo(() => scope && filterBranch(scope, selected), [scope, selected]);
 
-  const _choose = (id: string): void => {
-    setSelected(new Set());
-    show(null);
-    setTarget(id);
-    location.hash = id;
-  };
+  useEffect(() => {
+    if (!archive || cardId === null || card) return;
+    const next = new URL(location.href);
+    next.searchParams.delete('card');
+    history.replaceState(null, '', next);
+    setUrl(next);
+  }, [archive, cardId, card]);
 
   useEffect(() => {
     const _nav = () => {
-      setSelected(new Set());
-      setTarget(location.hash.slice(1));
+      const next = new URL(location.href);
+      if (next.hash !== url.hash) setSelected(new Set());
+      setUrl(next);
       show(null);
     };
     const _key = (e: KeyboardEvent) => {
@@ -57,12 +61,14 @@ export const App: React.FC = () => {
       }
     };
     window.addEventListener('hashchange', _nav);
+    window.addEventListener('popstate', _nav);
     window.addEventListener('keydown', _key);
     return () => {
       window.removeEventListener('hashchange', _nav);
+      window.removeEventListener('popstate', _nav);
       window.removeEventListener('keydown', _key);
     };
-  }, [panel]);
+  }, [panel, url.hash]);
   if (error)
     return (
       <div className="notice" role="alert">
@@ -75,15 +81,45 @@ export const App: React.FC = () => {
   const {focusId: id, maxDepth: max, depth} = tree;
   const count = Object.keys(tree.people).length;
 
+  const _openCard = (person: Person): void => {
+    const next = new URL(location.href);
+    next.searchParams.set('card', person.id);
+    if (card) history.replaceState(history.state, '', next);
+    else history.pushState({cardDialog: true}, '', next);
+    setUrl(next);
+  };
+
+  const _close = (): void => {
+    show(null);
+    if (!card) return;
+    // У прямой ссылки нет предыдущей записи с деревом в истории браузера.
+    if (history.state?.cardDialog) return history.back();
+    const next = new URL(location.href);
+    next.searchParams.delete('card');
+    history.replaceState(null, '', next);
+    setUrl(next);
+  };
+
+  const _choose = (id: string): void => {
+    const next = new URL(location.href);
+    next.searchParams.delete('card');
+    next.hash = id;
+    if (card) history.replaceState(null, '', next);
+    else if (next.href !== location.href) history.pushState(null, '', next);
+    setUrl(next);
+    setSelected(new Set());
+    show(null);
+  };
+
   const _changeDepth = (n: number): void => {
     if (selected.size) {
       const available = new Set(Object.values(archive.branch(id, n).people).map(p => p.surnameIndex));
       setSelected(new Set([...selected].filter(index => available.has(index))));
     }
-    const url = new URL(location.href);
-    url.searchParams.set('depth', String(n));
-    history.replaceState(null, '', url);
-    request(n);
+    const next = new URL(location.href);
+    next.searchParams.set('depth', String(n));
+    history.replaceState(null, '', next);
+    setUrl(next);
   };
 
   const _applyFamilies = (indices: ReadonlySet<number>): void => {
@@ -125,15 +161,15 @@ export const App: React.FC = () => {
           </button>
         </div>
       )}
-      <Viewport key={[id, depth, ...selected].join(':')} tree={tree} id={id} depth={depth} open={show} reset={() => _choose(tree.rootId)} />
+      <Viewport key={[id, depth, ...selected].join(':')} tree={tree} id={id} depth={depth} open={_openCard} reset={() => _choose(tree.rootId)} />
       {panel && (
-        <Dialog key={typeof panel === 'string' ? panel : panel.id} close={() => show(null)}>
+        <Dialog key={typeof panel === 'string' ? panel : panel.id} close={_close}>
           {panel === 'search' ? (
             <Finder archive={archive} choose={_choose} />
           ) : panel === 'families' ? (
             <FamilyPicker archive={archive} id={id} selected={selected} apply={_applyFamilies} choose={_choose} />
           ) : (
-            <Card archive={archive} p={panel} choose={_choose} follow={show} />
+            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} />
           )}
         </Dialog>
       )}

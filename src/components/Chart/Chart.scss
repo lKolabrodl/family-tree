@@ -1,7 +1,3 @@
-@use '../../family';
-.person {
-  @include family.colors;
-}
 .scene {
   position: relative;
 }

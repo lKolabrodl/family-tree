@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/person.schema.json",
   "firstName": "Вера",
+  "gender": "female",
   "lastName": "Морозова",
   "patronymic": "Петровна",
-  "birthYear": 1947,
-  "avatar": "vera.webp"
+  "birthYear": 1947
 }
