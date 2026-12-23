@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 z.config(z.locales.ru())
 
-const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, 'Начни id с буквы a–z или цифры. Дальше можно использовать и знаки - или _. Длина до 64 символов.')
+const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,383}$/, 'Начни id с буквы a–z или цифры. Дальше можно использовать и знаки - или _.')
 const name = z.string().trim().min(1).max(120)
 const year = z.int().min(1).max(9999)
 const photo = z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$/u,
@@ -21,8 +21,9 @@ const person = z.strictObject({
   description: z.string().trim().min(1).optional().describe('Описание. Можно использовать Markdown.'),
   descriptionFile: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[mM][dD]$/u, 'Укажи имя файла .md из stories')
     .optional().describe('Файл в папке stories, например anna.md'),
-  photo: photo.optional().describe('Портрет на дереве. Имя файла из photos, например anna.jpg'),
-  photos: z.array(picture).optional().describe('Фотографии из photos. Укажи имена файлов или объекты с file и caption.'),
+  avatar: photo.optional().describe('Аватар на дереве и в карточке. Имя файла из photos, например anna.jpg'),
+  photo: photo.optional().describe('Старое название поля avatar. Для новых анкет используй avatar.'),
+  photos: z.array(picture).optional().describe('Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.'),
 })
 const member = z.union([id, person])
 export const familySchema = z.strictObject({
@@ -36,3 +37,31 @@ export type Family = z.infer<typeof familySchema>
 export type Member = z.infer<typeof member>
 export type Entry = z.infer<typeof person>
 export const jsonSchema = () => z.toJSONSchema(familySchema, { target: 'draft-7' })
+
+const file = z.string().regex(/^[\p{L}\p{N}_ -]+\.json$/u)
+export const directoryPerson = person.omit({ id:true }).extend({
+  $schema: z.string().optional(),
+  suffix: id.max(48).optional().describe('Чтобы отличить тёзок, добавь суффикс, например "1950".'),
+})
+const link = z.union([id, file, directoryPerson]).describe('Имя файла анкеты, сама анкета или ID человека из другой семьи.')
+export const directoryFamily = z.strictObject({
+  $schema: z.string().optional(),
+  id: id.max(64).describe('Уникальный ID семьи, например belov.'),
+  father: link.optional(),
+  mother: link.optional(),
+  children: z.array(link).optional(),
+})
+export const manifest = z.strictObject({
+  $schema: z.string().optional(),
+  rootId: id.optional().describe('ID человека, с которого начинается дерево. По умолчанию первый ребёнок.'),
+  families: z.array(z.string().regex(/^[\p{L}\p{N}_ -]+\/family\.json$/u,
+    'Укажи путь вида belov/family.json')).min(1),
+})
+export type DirectoryPerson = z.infer<typeof directoryPerson>
+export type DirectoryFamily = z.infer<typeof directoryFamily>
+export const schemas = () => ({
+  'family.schema.json': jsonSchema(),
+  'tree.schema.json': z.toJSONSchema(manifest, {target:'draft-7'}),
+  'directory-family.schema.json': z.toJSONSchema(directoryFamily, {target:'draft-7'}),
+  'person.schema.json': z.toJSONSchema(directoryPerson, {target:'draft-7'}),
+})

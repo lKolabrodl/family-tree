@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rootId": {
+      "description": "ID человека, с которого начинается дерево. По умолчанию первый ребёнок.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
+    },
+    "families": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[\\p{L}\\p{N}_ -]+\\/family\\.json$"
+      }
+    }
+  },
+  "required": [
+    "families"
+  ],
+  "additionalProperties": false
+}

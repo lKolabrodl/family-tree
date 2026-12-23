@@ -29,7 +29,7 @@ test('После правки JSON дерево меняется без пере
   const put = (firstName: string) => writeFile(join(dir,'home.json'),
     JSON.stringify({ children: [{id:'me',firstName,photo:'test.webp'}] }))
   await mkdir(join(dir,'photos'))
-  const bytes = await readFile(join(exampleDir,'photos','anna.webp'))
+  const bytes = await readFile(join(exampleDir,'belov','photos','anna.webp'))
   await writeFile(join(dir,'photos','test.webp'),bytes)
   await put('Анна')
   const tree = await get('/api/tree')
@@ -37,14 +37,15 @@ test('После правки JSON дерево меняется без пере
   const obj = await tree.json()
   assert.equal(obj.demo, false)
   assert.equal(obj.people.me.firstName, 'Анна')
-  assert.equal(obj.people.me.photo, '/api/photos/me')
-  const photo = await get(obj.people.me.photo)
+  assert.equal(obj.people.me.avatar, '/api/avatars/me')
+  assert.deepEqual((await (await get('/api/people/me')).json()).photos, [])
+  const photo = await get(obj.people.me.avatar)
   assert.equal(photo.headers.get('content-type'), 'image/webp')
   const thumb = await sharp(Buffer.from(await photo.arrayBuffer())).metadata()
   assert.equal(thumb.width, 288)
   assert.equal(thumb.height, 288)
   assert.equal(thumb.exif, undefined)
-  const big = await get(obj.people.me.photo + '?size=large')
+  const big = await get(obj.people.me.avatar + '?size=large')
   assert.equal((await sharp(Buffer.from(await big.arrayBuffer())).metadata()).width, 512)
   await put('Нина')
   assert.equal((await (await get('/api/tree')).json()).people.me.firstName, 'Нина')
@@ -64,16 +65,16 @@ test('При ошибке в личном файле нет подмены пр�
   assert.match(body,/check:data/)
 })
 
-test('История и альбом доступны в карточке. Главный снимок не дублируется', async t => {
+test('История и альбом доступны в карточке. Аватар отделён от фотографий', async t => {
   const { dir, get } = await fixture(t)
   await mkdir(join(dir, 'stories'))
   await mkdir(join(dir, 'photos'))
   const story = join(dir, 'stories', 'Про Анну.md')
-  const photo = await readFile(join(exampleDir, 'photos', 'anna.webp'))
+  const photo = await readFile(join(exampleDir, 'belov', 'photos', 'anna.webp'))
   await writeFile(join(dir, 'photos', 'Анна.webp'), photo)
   await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{
     id: 'a', firstName: 'Анна', description: 'Вступление', descriptionFile: 'Про Анну.md',
-    photo: 'Анна.webp', photos: ['other.jpg', {file:'Анна.webp', caption:'На даче'}],
+    avatar: 'portrait.webp', photos: [{file:'Анна.webp', caption:'На даче'}, 'other.jpg'],
   }]}))
   const branch = await (await get('/api/tree')).text()
   assert.doesNotMatch(branch, /Вступление|На даче|Про Анну|other.jpg/)
@@ -83,9 +84,11 @@ test('История и альбом доступны в карточке. Гл�
   assert.equal(result.story, 'Вступление\n\n# Лето\n\n![Анна](Анна.webp)')
   assert.equal(result.photos.length, 2)
   assert.equal(result.photos[0].caption, 'На даче')
-  assert.equal(result.photos[0].thumbnail, '/api/photos/a')
+  assert.equal(result.person.avatar, '/api/avatars/a')
+  assert.equal(result.photos[0].thumbnail, '/api/photos/a/0')
   assert.equal(result.photos[1].file, 'other.jpg')
   assert.equal((await get(result.photos[0].url)).status, 200)
+  assert.equal((await get('/api/avatars/a')).status, 404)
   assert.equal((await get('/api/photos/a/2')).status, 404)
   assert.equal((await get('/api/people/missing')).status, 404)
   assert.equal((await get('/stories/Про%20Анну.md')).status, 404)

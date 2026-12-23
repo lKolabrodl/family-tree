@@ -9,12 +9,13 @@ const pageSize = 30
 function summary(p: RecordPerson): Person {
   const { id, firstName, lastName, patronymic, birthYear, deathYear } = p
   const result: Person = { id, firstName, lastName, patronymic, birthYear, deathYear }
-  if (p.photo || p.photos?.length) result.photo = '/api/photos/' + id
+  if (p.avatar || p.photo) result.avatar = '/api/avatars/' + id
   return result
 }
 
 export function library(tree: Archive, dir: string) {
   const { people, rootId, demo } = tree
+  const total = Object.keys(people).length
   let index: { p: RecordPerson, text: string }[] | undefined
   function search(query: string, offset: number): SearchResult {
     index ??= Object.values(people)
@@ -50,7 +51,7 @@ export function library(tree: Archive, dir: string) {
       }
     }
     add(focusId, depth)
-    return { rootId, focusId, depth, maxDepth, demo, people: visible }
+    return { rootId, focusId, depth, maxDepth, demo, total, people: visible }
   }
 
   async function profile(id: string): Promise<Profile | undefined> {
@@ -64,14 +65,14 @@ export function library(tree: Archive, dir: string) {
       person: summary(p), parents: parents.map(member), siblings: [...siblings].map(member),
       children: p.children.map(member), partners: p.partners.map(member),
       photos: album(p).map((photo, i) => {
-        const thumbnail = '/api/photos/' + id + (i ? '/' + i : '')
+        const thumbnail = '/api/photos/' + id + '/' + i
         return { ...photo, thumbnail, url: thumbnail + '?size=large' }
       }),
       story: p.description,
     }
     if (p.descriptionFile) {
       try {
-        const file = await mediaPath(dir, 'stories', p.descriptionFile)
+        const file = await mediaPath(dir, 'stories', p.descriptionFile, p.folder)
         const text = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '').trim()
         result.story = [p.description, text].filter(Boolean).join('\n\n')
       } catch {
@@ -81,13 +82,13 @@ export function library(tree: Archive, dir: string) {
     return result
   }
 
-  function photo(id: string, i: number) {
+  function photo(id: string, i?: number) {
     const person = people[id]
     if (!person) return
-    if (!i && person.photo) return person.photo
+    if (i === undefined) return person.avatar ?? person.photo
     return album(person)[i]?.file
   }
-  return { branch, profile, search, photo }
+  return { branch, profile, search, photo, folder: (id: string) => people[id]?.folder }
 }
 
 // Application reloads rebuild the index. Branches, profiles, photos and searches

@@ -57,16 +57,18 @@ export function handler(storage: ReturnType<typeof source>, dev?: DevHandler): R
           return error(res, 400, 'Проверь параметры поиска')
         return json(res, (await load()).search(q, offset))
       }
-      const person = /^\/api\/people\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)
+      const person = /^\/api\/people\/([a-z0-9][a-z0-9_-]{0,383})$/.exec(path)
       if (person) {
         const data = await (await load()).profile(person[1])
         return data ? json(res, data) : error(res, 404, 'Нет анкеты')
       }
-      const photo = /^\/api\/photos\/([a-z0-9][a-z0-9_-]{0,63})(?:\/(\d{1,8}))?$/.exec(path)
-      if (photo) {
-        const filename = (await load()).photo(photo[1], Number(photo[2] || 0))
+      const avatar = /^\/api\/avatars\/([a-z0-9][a-z0-9_-]{0,383})$/.exec(path)
+      const photo = /^\/api\/photos\/([a-z0-9][a-z0-9_-]{0,383})\/(\d{1,8})$/.exec(path)
+      if (avatar || photo) {
+        const lib = await load()
+        const filename = avatar ? lib.photo(avatar[1]) : lib.photo(photo![1], Number(photo![2]))
         if (!filename) return error(res, 404, 'Нет фото')
-        const data = await image(filename, params.get('size') === 'large')
+        const data = await image(filename, params.get('size') === 'large', lib.folder((avatar ?? photo)![1]))
         res.writeHead(200, { 'Content-Type': 'image/webp', 'Content-Length': data.length })
         return res.end(data)
       }

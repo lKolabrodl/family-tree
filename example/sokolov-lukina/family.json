@@ -1,0 +1,9 @@
+{
+  "$schema": "../../directory-family.schema.json",
+  "id": "sokolov-lukina",
+  "father": "gleb.json",
+  "mother": "lidia.json",
+  "children": [
+    "orlov-sokolova-nina-sokolova"
+  ]
+}

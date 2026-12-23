@@ -89,11 +89,13 @@ test('Файлы историй и дополнительных фотограф
     assert.throws(() => merge({ mother: { ...a, photos:[photo] } }))
   }
   const lib = library(merge({mother:{...a,photos:['первое.jpg','семья.webp']}}), '')
+  assert.equal(lib.photo('a'),undefined)
+  assert.equal((await lib.profile('a'))?.person.avatar,undefined)
   assert.equal(lib.photo('a',0),'первое.jpg')
   assert.equal((await lib.profile('a'))?.photos[1].thumbnail,'/api/photos/a/1')
 })
 
-test('Для 10 000 человек выборка ограничена 63 местами на дереве и 30 результатами поиска', () => {
+test('Для 10 000 человек видны до 10 поколений и до 30 результатов на странице поиска', () => {
   const person = (i: number) => ({id:'p'+i, firstName:'Пётр', lastName:'Тестов'+i})
   const families = Array.from({length:5000}, (_, index) => {
     const n = index + 1
@@ -105,8 +107,9 @@ test('Для 10 000 человек выборка ограничена 63 мес
   const lib = library(tree,'')
   const first = lib.branch('p1',3)
   assert.equal(Object.keys(first.people).length,7)
-  assert.equal(first.maxDepth,6)
-  assert.equal(Object.keys(lib.branch('p1',999).people).length,63)
+  assert.equal(first.maxDepth,10)
+  assert.equal(Object.keys(lib.branch('p1',6).people).length,63)
+  assert.equal(Object.keys(lib.branch('p1',999).people).length,1023)
   assert.equal(lib.branch('p10000',6).depth,1)
   assert.equal(lib.search('петр Тестов10000',0).items[0].id,'p10000')
   assert.equal(lib.search('',0).items.length,30)
@@ -119,9 +122,10 @@ test('В демонстрационном дереве 20 человек и че
   const tree = await readTree({dir:exampleDir,demo:true})
   assert.equal(Object.keys(tree.people).length, 20)
   assert.equal(generations(tree,tree.rootId),4)
-  assert.equal(layout(tree,'anna',3,false).nodes.length,7)
-  assert.equal(layout(tree,'anna',4,false).nodes.length,15)
-  assert.equal(tree.people.anna.mother,'irina')
-  assert.equal(tree.people.irina.father,'ivan')
-  assert.deepEqual(tree.people.ivan.children, ['irina','pavel'])
+  assert.equal(tree.rootId,'belov-anna-belova')
+  assert.equal(layout(tree,tree.rootId,3,false).nodes.length,7)
+  assert.equal(layout(tree,tree.rootId,4,false).nodes.length,15)
+  assert.equal(tree.people[tree.rootId].mother,'belov-irina-orlova')
+  assert.equal(tree.people['belov-irina-orlova'].father,'orlov-sokolova-ivan-orlov')
+  assert.deepEqual(tree.people['orlov-sokolova-ivan-orlov'].children, ['belov-irina-orlova','orlov-sokolova-pavel-orlov'])
 })

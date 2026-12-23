@@ -12,8 +12,8 @@ export function imageStore(dir: string) {
   const maxBytes = 16 * 1024 * 1024
   let bytes = 0
 
-  return async (file: string, large: boolean) => {
-    const path = await mediaPath(dir, 'photos', file)
+  return async (file: string, large: boolean, folder?: string) => {
+    const path = await mediaPath(dir, 'photos', file, folder)
     const { mtimeMs, size } = await stat(path)
     const key = [path, mtimeMs, size, large].join('|')
     const hit = thumbs.get(key)

@@ -1,10 +1,8 @@
-import { createContext, useContext, useState } from 'react'
+import { useState } from 'react'
 import type { Person } from '../shared/tree'
 
-export const Covers = createContext<ReadonlyMap<string, string>>(new Map())
-
 export function Portrait({ person, lazy = false }: { person: Person, lazy?: boolean }) {
-  const photo = useContext(Covers).get(person.id) ?? person.photo
+  const photo = person.avatar
   const [failed, setFailed] = useState<string>()
   const initials = (person.firstName[0] + (person.lastName?.[0] || '')).toLocaleUpperCase('ru')
   return <span className="portrait" aria-hidden="true">

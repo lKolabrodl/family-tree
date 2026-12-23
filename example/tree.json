@@ -1,0 +1,14 @@
+{
+  "$schema": "../tree.schema.json",
+  "rootId": "belov-anna-belova",
+  "families": [
+    "belov/family.json",
+    "belov-morozova/family.json",
+    "orlov-sokolova/family.json",
+    "orlov-krylova/family.json",
+    "belov-fomina/family.json",
+    "morozov-zhukova/family.json",
+    "orlov-mirova/family.json",
+    "sokolov-lukina/family.json"
+  ]
+}

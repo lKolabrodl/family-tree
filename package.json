@@ -8,10 +8,12 @@
   },
   "scripts": {
     "dev": "node --watch server/main.ts --dev",
+    "demo:1000": "npm run build && node server/main.ts --thousand",
     "build": "tsc --noEmit && vite build",
     "start": "node server/main.ts",
     "test": "node --test test/*.test.ts",
     "check:data": "node server/cli.ts check",
+    "ids": "node server/cli.ts ids",
     "init:data": "node server/cli.ts init",
     "schema": "node server/cli.ts schema",
     "verify": "npm test && npm run check:data && npm run build"

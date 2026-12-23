@@ -5,7 +5,7 @@ export type Person = {
   patronymic?: string
   birthYear?: number
   deathYear?: number
-  photo?: string
+  avatar?: string
   father?: string
   mother?: string
 }
@@ -16,7 +16,7 @@ export type Tree = {
   people: Record<string, Person>
 }
 
-export type Branch = Tree & { focusId: string, depth: number, maxDepth: number }
+export type Branch = Tree & { focusId: string, depth: number, maxDepth: number, total: number }
 export type SearchResult = { items: Person[], more: boolean }
 export type Picture = { file: string, caption?: string, thumbnail: string, url: string }
 export type Profile = {
@@ -30,7 +30,7 @@ export type Profile = {
   photos: Picture[]
 }
 
-export function generations(tree: Tree, id: string, cap = 6): number {
+export function generations(tree: Tree, id: string, cap = 10): number {
   const { father, mother } = tree.people[id]
   if (cap === 1 || !(father || mother)) return 1
   return 1 + Math.max(father ? generations(tree, father, cap - 1) : 0,

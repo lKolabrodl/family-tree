@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Maximize, Minus, Plus, Undo2 } from 'lucide-react'
 import type { Person, Tree } from '../shared/tree'
 import { Chart } from './Scene'
+import { Overview } from './Overview'
 import { layout, type Point } from './layout'
 
 const home = { x: 0, y: 0, k: 1 }
@@ -24,8 +25,12 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
   const start = useRef<Point>({ x: 0, y: 0 })
   const small = size.w <= 680
   const scene = useMemo(() => layout(tree, id, depth, small), [tree, id, depth, small])
-  const fit = Math.min((size.w - (small ? 6 : 42)) / scene.width,
-    (size.h - 14) / scene.height, small ? 1.19 : 1.36)
+  const dense = scene.nodes.length >= 24
+  const fitX = (size.w - (small ? 8 : 42)) / scene.width
+  const fit = dense ? fitX : Math.min(fitX, (size.h - 14) / scene.height, small ? 1.19 : 1.36)
+  const chartHeight = (k: number) => dense
+    ? Math.min((size.h-10)*k, depth*180)
+    : scene.height*fit*k
   const scale = Math.max(.015, fit) * view.k
 
   useLayoutEffect(() => {
@@ -42,7 +47,7 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
     return {
       k: v.k,
       x: clamp(v.x, Math.max(0, (scene.width * v.k * fit - size.w) / 2 + 42)),
-      y: clamp(v.y, Math.max(0, (scene.height * v.k * fit - size.h) / 2 + 42)),
+      y: clamp(v.y, Math.max(0, (chartHeight(v.k) - size.h) / 2 + 42)),
     }
   }
   function zoom(factor: number, point?: Point) {
@@ -50,8 +55,9 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
     const x = point ? point.x - rect.left - rect.width/2 : 0
     const y = point ? point.y - rect.top - rect.height/2 : 0
     set(v => {
-      const k = Math.min(Math.max(3, 2.75/fit), Math.max(.6, v.k * factor))
-      return limit({ k, x: x + (v.x-x)*k/v.k, y: y + (v.y-y)*k/v.k })
+      const max = dense ? 290 * scene.width / scene.pitch / size.w : 2.75/fit
+      const k = Math.min(Math.max(3, max), Math.max(.6, v.k * factor))
+      return limit({ k, x: x + (v.x-x)*k/v.k, y: y + (v.y-y)*chartHeight(k)/chartHeight(v.k) })
     })
   }
   function pan(dx: number, dy: number) {
@@ -91,7 +97,7 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
         if (!pointers.current.size) { start.current = point; moved.current = false }
         else moved.current = true
         pointers.current.set(e.pointerId, point)
-        const target = (e.target as HTMLElement).closest('button') ?? e.currentTarget
+        const target = (e.target as Element).closest('button, [role=button]') ?? e.currentTarget
         target.setPointerCapture(e.pointerId)
       }}
       onPointerMove={e => {
@@ -112,12 +118,14 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
       }}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
       onClickCapture={e => { if (moved.current && e.detail) e.stopPropagation() }}>
+      {dense ? <Overview scene={scene} depth={depth} w={size.w} h={size.h}
+        x={view.x} y={view.y} width={scene.width * fit * view.k} height={chartHeight(view.k)} open={open}/> :
       <div className="sheet" style={{
         '--print-scale': Math.min(1000 / scene.width, 680 / scene.height, 1.4),
         transform: 'translate('+view.x+'px,'+view.y+'px) scale('+scale+') translate(-50%,-50%)',
       } as React.CSSProperties}>
         <Chart scene={scene} open={open} />
-      </div>
+      </div>}
     </div>
     <footer>
       {id !== tree.rootId && <button className="back" onClick={reset}><Undo2 size={17}/>К началу</button>}

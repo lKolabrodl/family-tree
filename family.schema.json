@@ -8,21 +8,21 @@
     "rootId": {
       "description": "Кого показать при открытии. Укажи в одном файле на всё дерево.",
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
     },
     "father": {
       "description": "Отец. Укажи анкету или id.",
       "anyOf": [
         {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
         },
         {
           "type": "object",
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$",
               "description": "Уникальный id человека. В других семьях укажи только эту строку."
             },
             "firstName": {
@@ -66,14 +66,20 @@
               "maxLength": 200,
               "pattern": "^[\\p{L}\\p{N}_ -]+\\.[mM][dD]$"
             },
+            "avatar": {
+              "description": "Аватар на дереве и в карточке. Имя файла из photos, например anna.jpg",
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+            },
             "photo": {
-              "description": "Портрет на дереве. Имя файла из photos, например anna.jpg",
+              "description": "Старое название поля avatar. Для новых анкет используй avatar.",
               "type": "string",
               "maxLength": 200,
               "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
             },
             "photos": {
-              "description": "Фотографии из photos. Укажи имена файлов или объекты с file и caption.",
+              "description": "Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.",
               "type": "array",
               "items": {
                 "anyOf": [
@@ -118,14 +124,14 @@
       "anyOf": [
         {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
         },
         {
           "type": "object",
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$",
               "description": "Уникальный id человека. В других семьях укажи только эту строку."
             },
             "firstName": {
@@ -169,14 +175,20 @@
               "maxLength": 200,
               "pattern": "^[\\p{L}\\p{N}_ -]+\\.[mM][dD]$"
             },
+            "avatar": {
+              "description": "Аватар на дереве и в карточке. Имя файла из photos, например anna.jpg",
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+            },
             "photo": {
-              "description": "Портрет на дереве. Имя файла из photos, например anna.jpg",
+              "description": "Старое название поля avatar. Для новых анкет используй avatar.",
               "type": "string",
               "maxLength": 200,
               "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
             },
             "photos": {
-              "description": "Фотографии из photos. Укажи имена файлов или объекты с file и caption.",
+              "description": "Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.",
               "type": "array",
               "items": {
                 "anyOf": [
@@ -223,14 +235,14 @@
         "anyOf": [
           {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
           },
           {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$",
                 "description": "Уникальный id человека. В других семьях укажи только эту строку."
               },
               "firstName": {
@@ -274,14 +286,20 @@
                 "maxLength": 200,
                 "pattern": "^[\\p{L}\\p{N}_ -]+\\.[mM][dD]$"
               },
+              "avatar": {
+                "description": "Аватар на дереве и в карточке. Имя файла из photos, например anna.jpg",
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+              },
               "photo": {
-                "description": "Портрет на дереве. Имя файла из photos, например anna.jpg",
+                "description": "Старое название поля avatar. Для новых анкет используй avatar.",
                 "type": "string",
                 "maxLength": 200,
                 "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
               },
               "photos": {
-                "description": "Фотографии из photos. Укажи имена файлов или объекты с file и caption.",
+                "description": "Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.",
                 "type": "array",
                 "items": {
                   "anyOf": [
