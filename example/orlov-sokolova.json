@@ -1,0 +1,30 @@
+{
+  "$schema": "../family.schema.json",
+  "father": {
+    "id": "ivan",
+    "firstName": "Иван",
+    "lastName": "Орлов",
+    "patronymic": "Андреевич",
+    "birthYear": 1946,
+    "deathYear": 2021,
+    "photo": "ivan.webp"
+  },
+  "mother": {
+    "id": "nina",
+    "firstName": "Нина",
+    "lastName": "Соколова",
+    "patronymic": "Глебовна",
+    "birthYear": 1949,
+    "photo": "nina.webp"
+  },
+  "children": [
+    "irina",
+    {
+      "id": "pavel",
+      "firstName": "Павел",
+      "lastName": "Орлов",
+      "patronymic": "Иванович",
+      "birthYear": 1975
+    }
+  ]
+}

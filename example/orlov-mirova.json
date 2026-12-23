@@ -1,0 +1,20 @@
+{
+  "$schema": "../family.schema.json",
+  "father": {
+    "id": "andrei",
+    "firstName": "Андрей",
+    "lastName": "Орлов",
+    "birthYear": 1917,
+    "deathYear": 2004
+  },
+  "mother": {
+    "id": "eva",
+    "firstName": "Ева",
+    "lastName": "Мирова",
+    "birthYear": 1921,
+    "deathYear": 1996
+  },
+  "children": [
+    "ivan"
+  ]
+}

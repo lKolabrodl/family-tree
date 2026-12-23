@@ -1,0 +1,37 @@
+{
+  "$schema": "../family.schema.json",
+  "rootId": "anna",
+  "father": {
+    "id": "oleg",
+    "firstName": "Олег",
+    "lastName": "Белов",
+    "patronymic": "Львович",
+    "birthYear": 1970,
+    "photo": "oleg.webp"
+  },
+  "mother": {
+    "id": "irina",
+    "firstName": "Ирина",
+    "lastName": "Орлова",
+    "patronymic": "Ивановна",
+    "birthYear": 1972,
+    "photo": "irina.webp"
+  },
+  "children": [
+    {
+      "id": "anna",
+      "firstName": "Анна",
+      "lastName": "Белова",
+      "patronymic": "Олеговна",
+      "birthYear": 1996,
+      "photo": "anna.webp"
+    },
+    {
+      "id": "ilya",
+      "firstName": "Илья",
+      "lastName": "Белов",
+      "patronymic": "Олегович",
+      "birthYear": 1993
+    }
+  ]
+}

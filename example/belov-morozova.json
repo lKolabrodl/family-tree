@@ -1,0 +1,23 @@
+{
+  "$schema": "../family.schema.json",
+  "father": {
+    "id": "lev",
+    "firstName": "Лев",
+    "lastName": "Белов",
+    "patronymic": "Яковлевич",
+    "birthYear": 1944,
+    "deathYear": 2017,
+    "photo": "lev.webp"
+  },
+  "mother": {
+    "id": "vera",
+    "firstName": "Вера",
+    "lastName": "Морозова",
+    "patronymic": "Петровна",
+    "birthYear": 1947,
+    "photo": "vera.webp"
+  },
+  "children": [
+    "oleg"
+  ]
+}

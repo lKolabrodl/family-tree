@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rootId": {
+      "description": "Кого показать при открытии. Укажи в одном файле на всё дерево.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "father": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            },
+            "firstName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "lastName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "patronymic": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "birthYear": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "deathYear": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "photo": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+            }
+          },
+          "required": [
+            "id",
+            "firstName"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mother": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            },
+            "firstName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "lastName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "patronymic": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "birthYear": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "deathYear": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "photo": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+            }
+          },
+          "required": [
+            "id",
+            "firstName"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "children": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "patronymic": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "birthYear": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "deathYear": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "photo": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+              }
+            },
+            "required": [
+              "id",
+              "firstName"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

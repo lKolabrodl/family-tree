@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!vite.config.ts
+!tsconfig.json
+!server/
+!server/**
+!client/
+!client/**
+!shared/
+!shared/**
+!test/
+!test/**
