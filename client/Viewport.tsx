@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Maximize, Minus, Plus, Undo2 } from 'lucide-react'
 import type { Person, Tree } from '../shared/tree'
 import { Chart } from './Scene'
@@ -23,7 +23,7 @@ export function Viewport({ tree, id, depth, open, reset }: Props) {
   const moved = useRef(false)
   const start = useRef<Point>({ x: 0, y: 0 })
   const small = size.w <= 680
-  const scene = layout(tree, id, depth, small)
+  const scene = useMemo(() => layout(tree, id, depth, small), [tree, id, depth, small])
   const fit = Math.min((size.w - (small ? 6 : 42)) / scene.width,
     (size.h - 14) / scene.height, small ? 1.19 : 1.36)
   const scale = Math.max(.015, fit) * view.k

@@ -6,12 +6,7 @@ export type Node = Point & { person: Person, branch: Branch, key: string }
 export type Link = { a: Node, b?: Node, child: Node }
 export type Heading = { text: string, branch: Branch, x: number, width: number }
 
-export function generations(tree: Tree, id: string, cap = 6): number {
-  const { father, mother } = tree.people[id]
-  if (cap === 1 || !(father || mother)) return 1
-  return 1 + Math.max(father ? generations(tree, father, cap - 1) : 0,
-    mother ? generations(tree, mother, cap - 1) : 0)
-}
+export { generations } from '../shared/tree.ts'
 
 // Give each terminal ancestor one column. Missing branches take no space.
 // The same ancestor on two paths has two positions but only one profile.

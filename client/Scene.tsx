@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { fullName, shortName, years, type Person } from '../shared/tree'
 import type { Scene, Link } from './layout'
 import { Portrait, Wreath } from './Portrait'
@@ -17,7 +18,7 @@ function Connection({ link, radius, small }: { link: Link, radius: number, small
   </g>
 }
 
-export function Chart({ scene, open }: { scene: Scene, open: (p: Person) => void }) {
+export const Chart = memo(function Chart({ scene, open }: { scene: Scene, open: (p: Person) => void }) {
   const { small, width, height, radius } = scene
   return <div className={'scene' + (small ? ' compact' : '')} style={{ width, height }}>
     {scene.headings.map(h =>
@@ -44,4 +45,4 @@ export function Chart({ scene, open }: { scene: Scene, open: (p: Person) => void
       </button>
     })}
   </div>
-}
+})

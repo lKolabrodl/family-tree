@@ -2,8 +2,11 @@ import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { familySchema, type Family, type Member } from './schema.ts'
-import type { Person, Tree } from '../shared/tree.ts'
+import { familySchema, type Entry, type Family, type Member } from './schema.ts'
+import type { Tree } from '../shared/tree.ts'
+
+export type RecordPerson = Entry & { father?: string, mother?: string, children: string[], partners: string[] }
+export type Archive = Omit<Tree, 'people'> & { people: Record<string, RecordPerson> }
 
 export const baseDir = fileURLToPath(new URL('../', import.meta.url))
 export const defaultDir = join(baseDir, 'data')
@@ -36,8 +39,8 @@ function checkCycles(people: Tree['people']) {
   for (const id of Object.keys(people)) visit(id)
 }
 
-export function mergeFamilies(inputs: Input[], demo = false): Tree {
-  const people: Record<string, Person> = Object.create(null)
+export function mergeFamilies(inputs: Input[], demo = false): Archive {
+  const people: Archive['people'] = Object.create(null)
   const definedIn = new Map<string, string>()
   const families: FamilyRecord[] = []
   let rootId: string | undefined
@@ -106,25 +109,38 @@ export function mergeFamilies(inputs: Input[], demo = false): Tree {
   return { people, rootId, demo }
 }
 
-export async function readTree({ dir, demo }: ReturnType<typeof source>): Promise<Tree> {
+export async function readTree({ dir, demo }: ReturnType<typeof source>): Promise<Archive> {
   const entries = await readdir(dir, { withFileTypes: true })
   const names = entries.filter(e => e.isFile() && e.name.endsWith('.json')).map(e => e.name).sort()
-  const files = await Promise.all(names.map(async file => {
+  const files: Input[] = []
+  async function parse(file: string) {
     const content = await readFile(join(dir, file), 'utf8')
     try {
       return { file, value: JSON.parse(content.replace(/^\uFEFF/, '')) as unknown }
     } catch (error) {
       throw new Error(file + ': проверь синтаксис JSON. ' + (error as Error).message)
     }
-  }))
+  }
+  for (let i = 0; i < names.length; i += 48) {
+    files.push(...await Promise.all(names.slice(i, i + 48).map(parse)))
+  }
   return mergeFamilies(files, demo)
 }
 
-export async function photoPath(dir: string, name: string) {
-  const photos = join(await realpath(dir), 'photos')
-  const real = await realpath(join(photos, name))
-  if (dirname(real) !== photos || basename(real) !== name || !(await stat(real)).isFile()) {
-    throw new Error('Фото должно быть обычным файлом внутри photos')
+export async function mediaPath(dir: string, folder: 'photos' | 'stories', name: string) {
+  const root = join(await realpath(dir), folder)
+  const real = await realpath(join(root, name))
+  if (dirname(real) !== root || basename(real) !== name || !(await stat(real)).isFile()) {
+    throw new Error('Нужен обычный файл в папке ' + folder)
   }
   return real
+}
+
+export function album(p: RecordPerson) {
+  const items = (p.photos ?? []).map(item => typeof item === 'string' ? { file: item } : item)
+  const unique = new Map(items.map(item => [item.file, item]))
+  if (!p.photo) return [...unique.values()]
+  const cover = unique.get(p.photo) ?? { file: p.photo }
+  unique.delete(p.photo)
+  return [cover, ...unique.values()]
 }

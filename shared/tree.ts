@@ -8,14 +8,33 @@ export type Person = {
   photo?: string
   father?: string
   mother?: string
-  children: string[]
-  partners: string[]
 }
 
 export type Tree = {
   demo: boolean
   rootId: string
   people: Record<string, Person>
+}
+
+export type Branch = Tree & { focusId: string, depth: number, maxDepth: number }
+export type SearchResult = { items: Person[], more: boolean }
+export type Picture = { file: string, caption?: string, thumbnail: string, url: string }
+export type Profile = {
+  person: Person
+  parents: Person[]
+  siblings: Person[]
+  partners: Person[]
+  children: Person[]
+  story?: string
+  storyMissing?: boolean
+  photos: Picture[]
+}
+
+export function generations(tree: Tree, id: string, cap = 6): number {
+  const { father, mother } = tree.people[id]
+  if (cap === 1 || !(father || mother)) return 1
+  return 1 + Math.max(father ? generations(tree, father, cap - 1) : 0,
+    mother ? generations(tree, mother, cap - 1) : 0)
 }
 
 export const fullName = (p: Person) =>

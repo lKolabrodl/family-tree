@@ -1,31 +1,42 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Layers, Printer, Search } from 'lucide-react'
 import { Dialog } from './Dialog'
 import { Viewport } from './Viewport'
-import { generations } from './layout'
-import type { Person, Tree } from '../shared/tree'
+import { Covers } from './Portrait'
+import { get } from './api'
+import type { Branch, Person } from '../shared/tree'
 import '@fontsource-variable/lora'
 import '@fontsource-variable/golos-text'
 import './style.css'
 import brand from './sprig.svg'
 
-function FamilyTree({ tree }: { tree: Tree }) {
-  const fromHash = () => {
-    const value = location.hash.slice(1)
-    return Object.hasOwn(tree.people, value) ? value : tree.rootId
-  }
-  const [id, selectId] = useState(fromHash)
+function App() {
+  const [tree, data] = useState<Branch>()
+  const [error, fail] = useState('')
+  const [covers, setCovers] = useState(new Map<string, string>())
+  const [target, setTarget] = useState(() => location.hash.slice(1))
   const [panel, show] = useState<'search' | Person | null>(null)
   const [requested, request] = useState(3)
-  const max = generations(tree, id)
-  const depth = Math.min(requested, max)
-  function choose(p: Person) {
-    selectId(p.id)
-    location.hash = p.id
+  const first = useRef(true)
+  useEffect(() => {
+    const controller = new AbortController()
+    const params = new URLSearchParams({ root: target, depth: String(requested) })
+    if (first.current) params.set('reload','1')
+    get<Branch>('tree?' + params, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      first.current = false
+      data(result)
+    }).catch(e => { if (!controller.signal.aborted) fail(e.message) })
+    return () => controller.abort()
+  }, [target, requested])
+  function choose(id: string) {
+    show(null)
+    setTarget(id)
+    location.hash = id
   }
   useEffect(() => {
-    const nav = () => { selectId(fromHash()); show(null) }
+    const nav = () => { setTarget(location.hash.slice(1)); show(null) }
     const key = (e: KeyboardEvent) => {
       if (!panel && e.key === '/' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
@@ -39,7 +50,13 @@ function FamilyTree({ tree }: { tree: Tree }) {
       window.removeEventListener('keydown', key)
     }
   }, [panel])
-  return <>
+  if (error) return <div className="notice" role="alert">
+    <h2>Дерево не загрузилось</h2><p>{error}</p>
+    <button className="primary" onClick={() => location.reload()}>Попробовать снова</button>
+  </div>
+  if (!tree) return <div className="notice" role="status">Загружаем дерево…</div>
+  const { focusId: id, maxDepth: max, depth } = tree
+  return <Covers.Provider value={covers}>
     <header>
       <div className="brand">
         <img width="37" height="37" src={brand} alt=""/>
@@ -63,27 +80,10 @@ function FamilyTree({ tree }: { tree: Tree }) {
       </div>
     </header>
     <Viewport key={id+'-'+depth} tree={tree} id={id} depth={depth} open={show}
-      reset={() => choose(tree.people[tree.rootId])} />
-    {panel && <Dialog state={panel} tree={tree} choose={choose} close={() => show(null)}/>}
-  </>
-}
-
-function App() {
-  const [tree, data] = useState<Tree>()
-  const [error, fail] = useState('')
-  useEffect(() => {
-    fetch('/api/tree', { cache: 'no-store' }).then(async r => {
-      const obj = await r.json()
-      if (!r.ok) throw new Error(obj.message)
-      data(obj)
-    }).catch(err => fail(err.message || 'Проверь соединение с сервером'))
-  }, [])
-  if (error) return <div className="notice" role="alert">
-    <h2>Дерево не загрузилось</h2><p>{error}</p>
-    <button className="primary" onClick={() => location.reload()}>Попробовать снова</button>
-  </div>
-  if (!tree) return <div className="notice" role="status">Загружаем дерево…</div>
-  return <FamilyTree tree={tree}/>
+      reset={() => choose(tree.rootId)} />
+    {panel && <Dialog state={panel} choose={choose} close={() => show(null)}
+      cover={(id, url) => setCovers(current => new Map(current).set(id, url))} />}
+  </Covers.Provider>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

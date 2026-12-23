@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { baseDir, defaultDir, photoPath, readTree, source } from './data.ts'
+import { album, baseDir, defaultDir, mediaPath, readTree, source } from './data.ts'
 import { jsonSchema, type Family } from './schema.ts'
 
 async function run() {
@@ -21,6 +21,7 @@ async function run() {
     }
     await mkdir(defaultDir)
     await mkdir(join(defaultDir, 'photos'))
+    await mkdir(join(defaultDir, 'stories'))
     await writeFile(join(defaultDir, 'family.json'), JSON.stringify(start, null, 2) + '\n', { flag: 'wx' })
     console.log('Готово. Заполни data/family.json, затем перезапусти сервер.')
     return
@@ -29,11 +30,13 @@ async function run() {
   const { people, rootId } = await readTree(storage)
   const missing: string[] = []
   for (const p of Object.values(people)) {
-    if (!p.photo) continue
-    try {
-      await photoPath(storage.dir, p.photo)
-    } catch {
-      missing.push(p.id + ': проверь файл photos/' + p.photo)
+    for (const {file} of album(p)) {
+      try { await mediaPath(storage.dir, 'photos', file) }
+      catch { missing.push(p.id + ': проверь файл photos/' + file) }
+    }
+    if (p.descriptionFile) {
+      try { await mediaPath(storage.dir, 'stories', p.descriptionFile) }
+      catch { missing.push(p.id + ': проверь файл stories/' + p.descriptionFile) }
     }
   }
   if (missing.length) throw new Error(missing.join('\n'))

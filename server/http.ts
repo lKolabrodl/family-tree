@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse, RequestListener } from 'node:http'
 import { extname, join } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { baseDir, photoPath, readTree, type source } from './data.ts'
+import { baseDir, type source } from './data.ts'
+import { openLibrary } from './library.ts'
+import { imageStore } from './images.ts'
 
 const mime: Record<string, string> = {
   '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -10,9 +12,13 @@ const mime: Record<string, string> = {
   '.webp': 'image/webp', '.avif': 'image/avif',
 }
 
-function error(res: ServerResponse, code: number, message: string) {
+function json(res: ServerResponse, content: unknown, code = 200) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify({ message }))
+  res.end(JSON.stringify(content))
+}
+
+function error(res: ServerResponse, code: number, message: string) {
+  json(res, { message }, code)
 }
 
 async function sendFile(res: ServerResponse, file: string) {
@@ -25,19 +31,8 @@ async function sendFile(res: ServerResponse, file: string) {
 
 type DevHandler = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
 export function handler(storage: ReturnType<typeof source>, dev?: DevHandler): RequestListener {
-  // Refresh on each page load. Opening a row of portraits doesn't reread the archive.
-  let photos: Map<string, string> | undefined
-  async function snapshot() {
-    const tree = await readTree(storage)
-    const next = new Map<string, string>()
-    for (const p of Object.values(tree.people)) {
-      if (!p.photo) continue
-      next.set(p.id, p.photo)
-      p.photo = '/api/photos/' + p.id
-    }
-    photos = next
-    return tree
-  }
+  const load = openLibrary(storage)
+  const image = imageStore(storage.dir)
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -46,19 +41,34 @@ export function handler(storage: ReturnType<typeof source>, dev?: DevHandler): R
     if (!dev) res.setHeader('Content-Security-Policy',
       "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
     if (req.method !== 'GET' && req.method !== 'HEAD') return error(res, 405, 'Только чтение')
-    const path = (req.url || '/').split('?')[0]
+    const [path, query] = (req.url || '/').split('?', 2)
+    const params = new URLSearchParams(query)
     try {
       if (path === '/api/tree') {
-        const tree = await snapshot()
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-        return res.end(JSON.stringify(tree))
+        const depth = Number(params.get('depth') || 3)
+        if (!Number.isInteger(depth) || depth < 1) return error(res, 400, 'Проверь число поколений')
+        const lib = await load(!query || params.has('reload'))
+        return json(res, lib.branch(params.get('root') || '', depth))
       }
-      const photo = /^\/api\/photos\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)
+      if (path === '/api/search') {
+        const q = params.get('q') || ''
+        const offset = Number(params.get('offset') || 0)
+        if (q.length > 400 || !Number.isSafeInteger(offset) || offset < 0)
+          return error(res, 400, 'Проверь параметры поиска')
+        return json(res, (await load()).search(q, offset))
+      }
+      const person = /^\/api\/people\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)
+      if (person) {
+        const data = await (await load()).profile(person[1])
+        return data ? json(res, data) : error(res, 404, 'Нет анкеты')
+      }
+      const photo = /^\/api\/photos\/([a-z0-9][a-z0-9_-]{0,63})(?:\/(\d{1,8}))?$/.exec(path)
       if (photo) {
-        if (!photos) await snapshot()
-        const filename = photos?.get(photo[1])
+        const filename = (await load()).photo(photo[1], Number(photo[2] || 0))
         if (!filename) return error(res, 404, 'Нет фото')
-        return await sendFile(res, await photoPath(storage.dir, filename))
+        const data = await image(filename, params.get('size') === 'large')
+        res.writeHead(200, { 'Content-Type': 'image/webp', 'Content-Length': data.length })
+        return res.end(data)
       }
       if (path.startsWith('/api/')) return error(res, 404, 'Нет такого метода')
       if (dev) return dev(req, res, () => error(res, 404, 'Не найдено'))
@@ -68,8 +78,7 @@ export function handler(storage: ReturnType<typeof source>, dev?: DevHandler): R
       return error(res, 404, 'Не найдено')
     } catch (e) {
       if (res.headersSent) return res.destroy()
-      if (path === '/api/tree') {
-        photos = undefined
+      if (path === '/api/tree' || path === '/api/search' || path.startsWith('/api/people/')) {
         console.error('Ошибка чтения семей:', (e as Error).message)
         error(res, 500, 'Не удалось прочитать семейные файлы. Запусти npm run check:data на сервере.')
       } else error(res, 404, 'Файл не найден')

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { baseDir, exampleDir, mergeFamilies, readTree } from '../server/data.ts'
 import { jsonSchema } from '../server/schema.ts'
 import { generations, layout } from '../client/layout.ts'
+import { library } from '../server/library.ts'
 
 const a = { id: 'a', firstName: 'Ира' }
 const b = { id: 'b', firstName: 'Борис' }
@@ -78,6 +79,40 @@ test('Портреты берутся только из локальной па�
 test('JSON Schema редактора соответствует текущему формату', async () => {
   const saved = JSON.parse(await readFile(join(baseDir, 'family.schema.json'),'utf8'))
   assert.deepEqual(saved, jsonSchema())
+})
+
+test('Файлы историй и дополнительных фотографий ограничены локальными именами', async () => {
+  for (const descriptionFile of ['../memo.md', 'a/b.md', 'text.txt', 'https://example.org/a.md']) {
+    assert.throws(() => merge({ mother: { ...a, descriptionFile } }))
+  }
+  for (const photo of ['../photo.jpg', {file:'../x.jpg'}, 'a.svg', {file:'a.png',caption:''}]) {
+    assert.throws(() => merge({ mother: { ...a, photos:[photo] } }))
+  }
+  const lib = library(merge({mother:{...a,photos:['первое.jpg','семья.webp']}}), '')
+  assert.equal(lib.photo('a',0),'первое.jpg')
+  assert.equal((await lib.profile('a'))?.photos[1].thumbnail,'/api/photos/a/1')
+})
+
+test('Для 10 000 человек выборка ограничена 63 местами на дереве и 30 результатами поиска', () => {
+  const person = (i: number) => ({id:'p'+i, firstName:'Пётр', lastName:'Тестов'+i})
+  const families = Array.from({length:5000}, (_, index) => {
+    const n = index + 1
+    return { father:person(2*n), mother:n < 5000 ? person(2*n+1) : undefined,
+      children:[n === 1 ? person(1) : 'p'+n] }
+  })
+  const tree = merge(...families)
+  assert.equal(Object.keys(tree.people).length,10000)
+  const lib = library(tree,'')
+  const first = lib.branch('p1',3)
+  assert.equal(Object.keys(first.people).length,7)
+  assert.equal(first.maxDepth,6)
+  assert.equal(Object.keys(lib.branch('p1',999).people).length,63)
+  assert.equal(lib.branch('p10000',6).depth,1)
+  assert.equal(lib.search('петр Тестов10000',0).items[0].id,'p10000')
+  assert.equal(lib.search('',0).items.length,30)
+  assert.equal(lib.search('',0).more,true)
+  assert.equal(lib.search('',9999).more,false)
+  assert.equal(lib.search('',9999).items.length,1)
 })
 
 test('В демонстрационном дереве 20 человек и четыре поколения прямых предков вместе с Анной', async () => {
