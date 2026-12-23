@@ -55,6 +55,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
       <div className={tab === 'Фото' ? 'profile compact-profile' : 'profile'}>
         <Portrait person={p} />
         <h2 id="modal-title">{fullName(p)}</h2>
+        {tab !== 'Фото' && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
         {years(p) && <p>{p.birthYear && !p.deathYear ? 'Год рождения ' + p.birthYear : years(p)}</p>}
         {tab !== 'Фото' && <CopyId id={p.id} />}
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>

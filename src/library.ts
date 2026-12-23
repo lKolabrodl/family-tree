@@ -1,4 +1,5 @@
 import {fullName, generations, years, type Branch, type Person, type Profile, type SearchResult, type Tree} from './tree.ts';
+import {surnameGroups, surnameNumbers, type SurnameGroup} from './surnames.ts';
 
 const clean = (s: string) => s.toLowerCase().replaceAll('ё', 'е').trim();
 const collator = new Intl.Collator('ru', {sensitivity: 'base'});
@@ -6,8 +7,19 @@ const collator = new Intl.Collator('ru', {sensitivity: 'base'});
 export function library(tree: Tree) {
   const {rootId, demo} = tree;
   const people: Tree['people'] = Object.assign(Object.create(null), tree.people);
+  if (people[rootId].surnameIndex === undefined) {
+    for (const [id, surnameIndex] of surnameNumbers(people)) {
+      people[id] = {...people[id], surnameIndex};
+    }
+  }
   const total = Object.keys(people).length;
   let index: {p: Person; text: string}[] | undefined;
+  let groups: SurnameGroup[] | undefined;
+
+  function families() {
+    groups ??= surnameGroups(people).filter(group => group.name).sort((a, b) => collator.compare(a.name, b.name));
+    return groups;
+  }
 
   function search(query: string, limit = 30): SearchResult {
     index ??= Object.values(people)
@@ -17,7 +29,7 @@ export function library(tree: Tree) {
           collator.compare(a.firstName, b.firstName) ||
           a.id.localeCompare(b.id),
       )
-      .map(p => ({p, text: clean(fullName(p) + ' ' + years(p))}));
+      .map(p => ({p, text: clean([fullName(p), p.maidenName, years(p)].filter(Boolean).join(' '))}));
     const words = clean(query).split(/\s+/);
     const items: Person[] = [];
     for (const {p, text} of index) {
@@ -58,7 +70,7 @@ export function library(tree: Tree) {
       photos: [],
     };
   }
-  return {branch, profile, search};
+  return {branch, profile, search, families};
 }
 
 export type Library = ReturnType<typeof library>;

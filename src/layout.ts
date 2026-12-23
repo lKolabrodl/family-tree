@@ -1,4 +1,5 @@
-import {familyNumbers, type Tree, type Person} from './tree.ts';
+import type {Tree, Person} from './tree.ts';
+import {surnameHue, surnameNumbers} from './surnames.ts';
 import type {CSSProperties} from 'react';
 
 type Branch = 'father' | 'mother' | 'root';
@@ -10,12 +11,13 @@ export type Heading = {text: string; branch: Branch; x: number; width: number};
 export {generations} from './tree.ts';
 
 export function familyStyle(hue?: number): CSSProperties {
+  if (hue === undefined) return {'--wire': '#a7aca6', '--tint': '#eeeee9', '--accent': '#636c66'} as CSSProperties;
   return {'--hue': hue} as CSSProperties;
 }
 
 // Give each terminal ancestor one column. Missing branches take no space.
 // The same ancestor on two paths has two positions but only one profile.
-export function layout(tree: Tree, id: string, depth: number, small: boolean) {
+export function layout(tree: Tree & {selected?: ReadonlySet<number>}, id: string, depth: number, small: boolean) {
   const nodes: Node[] = [],
     links: Link[] = [],
     headings: Heading[] = [];
@@ -26,19 +28,17 @@ export function layout(tree: Tree, id: string, depth: number, small: boolean) {
   const height = top + (depth - 1) * gap + (small ? 124 : 143);
   let cols = 0;
   const root = tree.people[id];
-  const families = root.parentFamily === undefined ? familyNumbers(tree.people) : undefined;
-  function add(p: Person, row: number, branch: Branch, key: string, hue?: number): Node {
+  let surnames: Map<string, number> | undefined;
+  function add(p: Person, row: number, branch: Branch, key: string): Node {
+    const index = p.surnameIndex ?? (surnames ??= surnameNumbers(tree.people)).get(p.id)!;
+    const hue = tree.selected && !tree.selected.has(index) ? undefined : surnameHue(index);
     const parents: Node[] = [];
     if (row > 0) {
-      const family = p.parentFamily ?? families?.get(p.id);
-      // Step around the colour wheel by the golden angle to separate neighbouring families.
-      const parentHue = family === undefined ? undefined : (165 + family * 222.492236) % 360;
-      if (branch === 'root') hue = parentHue;
       for (const role of ['father', 'mother'] as const) {
         const target = p[role];
-        if (!target) continue;
+        if (!target || !tree.people[target]) continue;
         const start = cols;
-        parents.push(add(tree.people[target], row - 1, branch === 'root' ? role : branch, key + role[0], parentHue));
+        parents.push(add(tree.people[target], row - 1, branch === 'root' ? role : branch, key + role[0]));
         if (branch === 'root') {
           headings.push({
             branch: role,

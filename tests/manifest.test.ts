@@ -97,14 +97,12 @@ test('Большой пример содержит 500 папок и 1000 свя
   assert.equal(Object.keys(lib.branch(tree.rootId, 3).people).length, 7);
   const full = lib.branch(tree.rootId, 10);
   assert.equal(full.depth, 10);
-  assert.equal(
-    new Set(
-      Object.values(full.people)
-        .map(p => p.parentFamily)
-        .filter(n => n !== undefined),
-    ).size,
-    500,
-  );
+  assert.ok(Object.values(full.people).every(p => Number.isInteger(p.surnameIndex)));
+  const anna = full.people[tree.rootId];
+  const oleg = full.people[anna.father!];
+  assert.equal(anna.surnameIndex, oleg.surnameIndex);
+  assert.equal(oleg.surnameIndex, full.people[oleg.father!].surnameIndex);
+  assert.notEqual(anna.surnameIndex, full.people[anna.mother!].surnameIndex);
   assert.equal(Object.keys(full.people).length, 1000);
   assert.equal(full.people['belov-oleg-belov'].father, 'family-002-lev-belov');
 });

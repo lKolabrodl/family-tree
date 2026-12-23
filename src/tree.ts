@@ -2,30 +2,18 @@ export type Person = {
   id: string;
   firstName: string;
   lastName?: string;
+  maidenName?: string;
   patronymic?: string;
   birthYear?: number;
   deathYear?: number;
   avatar?: string;
   father?: string;
   mother?: string;
-  parentFamily?: number;
+  surnameIndex?: number;
   children?: string[];
   partners?: string[];
   detail?: string;
 };
-
-// Number each distinct set of parents once, including single-parent families.
-export function familyNumbers(people: Tree['people']) {
-  const numbers = new Map<string, number>();
-  const byChild = new Map<string, number>();
-  for (const {id, father, mother} of Object.values(people)) {
-    if (!father && !mother) continue;
-    const key = (father ?? '') + '|' + (mother ?? '');
-    if (!numbers.has(key)) numbers.set(key, numbers.size);
-    byChild.set(id, numbers.get(key)!);
-  }
-  return byChild;
-}
 
 export type Tree = {
   demo: boolean;
@@ -33,7 +21,7 @@ export type Tree = {
   people: Record<string, Person>;
 };
 
-export type Branch = Tree & {focusId: string; depth: number; maxDepth: number; total: number};
+export type Branch = Tree & {focusId: string; depth: number; maxDepth: number; total: number; selected?: ReadonlySet<number>};
 export type SearchResult = {items: Person[]; more: boolean};
 export type Picture = {file: string; caption?: string; thumbnail: string; url: string};
 export type Detail = {story?: string; photos: Picture[]};

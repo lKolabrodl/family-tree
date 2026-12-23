@@ -22,6 +22,7 @@ const person = z.strictObject({
   id: id.describe('Уникальный id человека. В других семьях укажи только эту строку.'),
   firstName: name.describe('Имя'),
   lastName: name.optional().describe('Фамилия'),
+  maidenName: name.optional().describe('Девичья фамилия для цвета ветви и поиска. Не меняет ID.'),
   patronymic: name.optional().describe('Отчество'),
   birthYear: year.optional().describe('Год рождения'),
   deathYear: year.optional().describe('Год смерти'),

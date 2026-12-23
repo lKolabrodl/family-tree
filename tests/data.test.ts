@@ -8,6 +8,7 @@ import {album, baseDir, mergeFamilies, readTree} from '../scripts/data.ts';
 import {jsonSchema} from '../scripts/schema.ts';
 import {generations, layout} from '../src/layout.ts';
 import {library} from '../src/library.ts';
+import {surnameKey, surnameNumbers} from '../src/surnames.ts';
 
 const a = {id: 'a', firstName: 'Ира'};
 const b = {id: 'b', firstName: 'Борис'};
@@ -53,37 +54,60 @@ test('Один предок по двум ветвям занимает два �
   assert.notEqual(repeated[0].hue, nodes.find(n => n.person.id === 'a')?.hue);
 });
 
-test('У каждой пары свой оттенок, который сохраняется при смене глубины и переходе к родителю', async t => {
+test('Цвет Орловых доходит до дочери, взявшей фамилию Белова, и не переходит к её детям', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'tree-colors-'));
   t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));
-  const person = (id: number) => ({id: 'p' + id, firstName: 'Имя' + id});
-  for (let i = 1; i <= 7; i++) {
-    const family = {father: person(i * 2), mother: person(i * 2 + 1), children: [i === 1 ? person(i) : 'p' + i]};
+  const families = [
+    {
+      father: {id: 'oleg', firstName: 'Олег', lastName: 'Белов'},
+      mother: {id: 'irina', firstName: 'Ирина', lastName: 'Белова'},
+      children: [{id: 'anna', firstName: 'Анна', lastName: 'Белова'}],
+    },
+    {father: {id: 'ivan', firstName: 'Иван', lastName: 'Орлов'}, children: ['irina']},
+    {father: {id: 'lev', firstName: 'Лев', lastName: 'Белов'}, children: ['oleg']},
+  ];
+  for (const [i, family] of families.entries()) {
     await writeFile(join(dir, i + '.json'), JSON.stringify(family));
   }
   await buildArchive({dir, demo: true}, join(dir, 'archive'));
   const tree = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
   const lib = library(tree);
-  function colors(id: string, depth: number, small: boolean) {
+  const colors = (id: string, depth: number, small: boolean) => {
     const branch = lib.branch(id, depth);
     const scene = layout(branch, id, branch.depth, small);
-    const result = new Map<string, number>();
-    for (const {a, b, child} of scene.links) {
-      assert.ok(a.hue !== undefined && a.hue >= 0 && a.hue < 360);
-      assert.equal(a.hue, b?.hue);
-      if (child.branch === 'root') assert.equal(child.hue, a.hue);
-      result.set(child.person.id, a.hue);
-    }
-    return result;
-  }
-  const full = colors(tree.rootId, 4, false);
-  assert.equal(new Set(full.values()).size, 7);
-  for (const branch of [colors(tree.rootId, 3, true), colors('p2', 3, false)]) {
-    assert.equal(branch.size, 3);
-    for (const [id, hue] of branch) {
-      assert.equal(hue, full.get(id));
-    }
-  }
+    return Object.fromEntries(scene.nodes.map(node => [node.person.id, node.hue]));
+  };
+  const full = colors('anna', 3, false);
+  assert.equal(full.ivan, full.irina);
+  assert.notEqual(full.irina, full.anna);
+  assert.equal(full.anna, full.oleg);
+  assert.equal(full.oleg, full.lev);
+  assert.equal(colors('anna', 2, true).irina, full.ivan);
+  assert.equal(colors('irina', 2, false).irina, full.ivan);
+  assert.equal(tree.people.irina.lastName, 'Белова');
+});
+
+test('Явная девичья фамилия важнее предположения по отцу, поиск работает по обеим фамилиям', () => {
+  const tree = merge(
+    {father: {...b, lastName: 'Белов'}, mother: {...a, lastName: 'Белова', maidenName: 'Волкова'}, children: [c]},
+    {father: {id: 'f', firstName: 'Иван', lastName: 'Орлов'}, children: ['a']},
+    {children: [{id: 'v', firstName: 'Пётр', lastName: 'Волков'}]},
+  );
+  const colors = surnameNumbers(tree.people);
+  assert.equal(colors.get('a'), colors.get('v'));
+  assert.notEqual(colors.get('a'), colors.get('f'));
+  assert.notEqual(colors.get('a'), colors.get('b'));
+  const lib = library(tree);
+  assert.equal(lib.search('Ира Волкова').items[0].id, 'a');
+  assert.equal(lib.search('Ира Белова').items[0].id, 'a');
+});
+
+test('Мужская и женская формы фамилии получают один цвет', () => {
+  assert.equal(surnameKey(' Семёнова '), surnameKey('СЕМЕНОВ'));
+  assert.equal(surnameKey('Чернышевская-Соколова'), surnameKey('Чернышевский-Соколов'));
+  assert.equal(surnameKey('Толстая'), surnameKey('Толстой'));
+  assert.equal(surnameKey('Фомина'), surnameKey('Фомин'));
+  assert.notEqual(surnameKey('Фомина'), surnameKey('Фоминова'));
 });
 
 test('Проверка на дубликаты в одном и разных файлах', () => {

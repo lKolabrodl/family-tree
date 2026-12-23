@@ -37,6 +37,12 @@
               "minLength": 1,
               "maxLength": 120
             },
+            "maidenName": {
+              "description": "Девичья фамилия для цвета ветви и поиска. Не меняет ID.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
             "patronymic": {
               "description": "Отчество",
               "type": "string",
@@ -142,6 +148,12 @@
             },
             "lastName": {
               "description": "Фамилия",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maidenName": {
+              "description": "Девичья фамилия для цвета ветви и поиска. Не меняет ID.",
               "type": "string",
               "minLength": 1,
               "maxLength": 120
@@ -253,6 +265,12 @@
               },
               "lastName": {
                 "description": "Фамилия",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "maidenName": {
+                "description": "Девичья фамилия для цвета ветви и поиска. Не меняет ID.",
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120

@@ -111,7 +111,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
       wires.push(
         <path
           key={parent.key}
-          style={familyStyle(parent.hue)}
+          style={familyStyle(child.hue)}
           stroke="var(--wire)"
           strokeWidth={top.r < 1 ? 0.35 : top.r < 2.5 ? 0.7 : 1.4}
           d={d}

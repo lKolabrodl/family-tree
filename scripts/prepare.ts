@@ -2,7 +2,8 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join} from 'node:path';
 import {album, mediaPath, readTree, type source} from './data.ts';
 import {digest, imageBuilder} from './images.ts';
-import {familyNumbers, type Person, type Picture, type Tree} from '../src/tree.ts';
+import type {Person, Picture, Tree} from '../src/tree.ts';
+import {surnameNumbers} from '../src/surnames.ts';
 
 // Build beside the current output. A failed import must leave the previous site usable.
 export async function publish(target: string, build: (next: string) => Promise<void>) {
@@ -40,7 +41,7 @@ export async function publish(target: string, build: (next: string) => Promise<v
 
 export async function prepare(storage: ReturnType<typeof source>, output: string, previous: string) {
   const archive = await readTree(storage);
-  const families = familyNumbers(archive.people);
+  const surnames = surnameNumbers(archive.people);
   const tree: Tree = {rootId: archive.rootId, demo: archive.demo, people: Object.create(null)};
   await mkdir(join(output, 'media'), {recursive: true});
   await mkdir(join(output, 'profiles'), {recursive: true});
@@ -56,12 +57,13 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
           id,
           firstName,
           lastName,
+          maidenName: p.maidenName,
           patronymic,
           birthYear,
           deathYear,
           father,
           mother,
-          parentFamily: families.get(id),
+          surnameIndex: surnames.get(id),
         };
         if (p.children.length) person.children = p.children;
         if (p.partners.length) person.partners = p.partners;
