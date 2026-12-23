@@ -84,6 +84,29 @@ test('Схемы JSON для всех точек входа совпадают �
   }
 });
 
+test('Словарь фамилий из tree.json доходит до обеих форм поиска и не изменяет ID и анкеты', async t => {
+  const {dir, save, tree} = await fixture(t);
+  const surnames = [{name: 'Беловы', aliases: ['Белов', 'Белова', 'Беловых']}];
+  const manifest = {families: ['first/family.json'], rootId: 'belov-anna-belova', surnames};
+  await save('tree.json', manifest);
+  await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов'});
+  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
+  assert.deepEqual(data.surnames, surnames);
+  assert.equal(data.rootId, manifest.rootId);
+  assert.equal(data.people[data.rootId].lastName, 'Белова');
+  const lib = library(data);
+  assert.deepEqual(lib.families().map(g => g.name), ['Беловы']);
+  for (const query of ['Белов', 'БЕЛОВА', 'беловы', 'Беловых']) {
+    assert.equal(lib.search(query).items.length, 2);
+  }
+  assert.equal(lib.search('Анна Беловых').items[0].id, data.rootId);
+  await save('tree.json', {...manifest, surnames: [...surnames, {name: 'Другая', aliases: ['Белова']}]});
+  await assert.rejects(tree(), /двух группах/);
+  await save('tree.json', {...manifest, surnames: [{name: 'Беловы', aliases: ['  ']}]});
+  await assert.rejects(tree(), /tree.json/);
+});
+
 test('Большой пример содержит 500 папок и 1000 связанных анкет в 10 поколениях', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'big-family-'));
   t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));

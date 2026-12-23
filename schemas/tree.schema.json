@@ -10,6 +10,36 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
     },
+    "surnames": {
+      "description": "Общие названия и варианты фамилий. Не меняют ФИО и ID.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Название семьи в фильтре, например Беловы."
+          },
+          "aliases": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": "Варианты фамилии для объединения и поиска, например Белов и Белова."
+          }
+        },
+        "required": [
+          "name",
+          "aliases"
+        ],
+        "additionalProperties": false
+      }
+    },
     "families": {
       "minItems": 1,
       "type": "array",

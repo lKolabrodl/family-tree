@@ -14,8 +14,11 @@ export const Connection: React.FC<IConnectionProps> = ({link, radius, small}) =>
     y = a.y;
   const end = child.y - radius - (child.branch === 'root' ? 15 : 7);
   if (!b) {
-    const start = y + (small ? 101 : 111);
-    return <path style={familyStyle(child.hue)} d={'M' + x + ' ' + start + 'V' + end} />;
+    const start = y + (a.branch === 'root' ? (small ? 109 : 134) : (small ? 108 : 117));
+    const mid = (start + end) / 2;
+    const d = a.x === x ? 'M' + x + ' ' + start + 'V' + end
+      : 'M' + a.x + ' ' + start + 'C' + a.x + ' ' + mid + ' ' + x + ' ' + mid + ' ' + x + ' ' + end;
+    return <path style={familyStyle(child.hue)} d={d} />;
   }
 
   return (

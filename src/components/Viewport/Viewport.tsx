@@ -1,5 +1,5 @@
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import type {Person, Tree} from '../../tree';
+import type {Branch, Person} from '../../tree';
 import {layout, type Point} from '../../layout';
 import {Chart} from '../Chart/Chart';
 import {Overview} from '../Overview/Overview';
@@ -10,7 +10,7 @@ const home = {x: 0, y: 0, k: 1};
 type Camera = typeof home;
 
 interface IViewportProps {
-  readonly tree: Tree;
+  readonly tree: Branch;
   readonly id: string;
   readonly depth: number;
   readonly open: (p: Person) => void;
@@ -87,7 +87,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, reset
         className={'view' + (dragging ? ' dragging' : '')}
         ref={box}
         role="region"
-        aria-label="Дерево предков"
+        aria-label={scene.filtered ? 'Дерево по фамилиям' : 'Дерево предков'}
         tabIndex={0}
         onKeyDown={e => {
           if (e.key === 'ArrowLeft') _pan(60, 0); else if (e.key === 'ArrowRight') _pan(-60, 0);

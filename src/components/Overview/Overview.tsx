@@ -25,7 +25,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
   const wires = [];
   for (const {node, center, gap} of all) {
     const {branch, key, person: p} = node;
-    const level = depth - key.length;
+    const level = node.row;
     const row = _edge(level + 1) - _edge(level);
     const slot = gap * width;
     const label = slot >= 100 && row >= 52;
@@ -96,7 +96,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
         stop;
       wires.push(
         <path
-          key={parent.key}
+          key={parent.key + ':' + child.key}
           style={familyStyle(child.hue)}
           stroke="var(--wire)"
           strokeWidth={top.r < 1 ? 0.35 : top.r < 2.5 ? 0.7 : 1.4}
@@ -106,13 +106,28 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
     }
   }
 
+  for (const [a, b] of scene.couples) {
+    const left = projected.get(a.key)!;
+    const right = projected.get(b.key)!;
+    const y = Math.min(left.cy - left.r, right.cy - right.r) - 5;
+    wires.push(
+      <path
+        key={'pair:' + a.key + ':' + b.key}
+        style={familyStyle(a.hue ?? b.hue)}
+        stroke="var(--wire)"
+        d={b.x - a.x <= scene.pitch + 1
+          ? 'M' + left.cx + ' ' + left.cy + 'L' + right.cx + ' ' + right.cy
+          : 'M' + left.cx + ' ' + left.cy + 'V' + y + 'H' + right.cx + 'V' + right.cy}
+      />,
+    );
+  }
   return (
     <svg
       className="overview"
       width="100%"
       height="100%"
       viewBox={'0 0 ' + w + ' ' + h}
-      aria-label={'Дерево предков, ' + scene.nodes.length + ' человек'}
+      aria-label={(scene.filtered ? 'Дерево по фамилиям, ' : 'Дерево предков, ') + scene.nodes.length + ' человек'}
     >
       <g fill="none" strokeLinecap="round" pointerEvents="none">{wires}</g>
       {labels}
@@ -125,12 +140,12 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
 function positions(scene: Scene) {
   const rows = new Map<number, typeof scene.nodes>();
   for (const node of scene.nodes) {
-    const row = node.key.length;
+    const row = node.row;
     if (!rows.has(row)) rows.set(row, []);
     rows.get(row)!.push(node);
   }
   return [...rows.values()].flatMap(row =>
-    row.map((node, i) => {
+    row.sort((a, b) => a.x - b.x).map((node, i) => {
       const gap = Math.min(node.x - (row[i - 1]?.x ?? -node.x), (row[i + 1]?.x ?? 2 * scene.width - node.x) - node.x);
       return {node, center: node.x / scene.width - 0.5, gap: gap / scene.width};
     }),

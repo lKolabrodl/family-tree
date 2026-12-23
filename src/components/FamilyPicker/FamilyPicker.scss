@@ -16,7 +16,6 @@
     padding: 0 4px;
   }
 
-  section { margin: 14px 0 4px; }
   .row { padding-left: 24px; }
 }
 
@@ -30,7 +29,7 @@
   &:hover { background: #f4f4ed; }
   &[data-selected='true'] { background: #e8f0e9; }
 
-  label, .other-family {
+  label {
     display: flex;
     justify-content: flex-start;
     flex: 1;
@@ -40,7 +39,6 @@
     min-height: 44px;
     cursor: pointer;
     overflow-wrap: anywhere;
-
   }
 
   i {
@@ -79,5 +77,6 @@
   align-items: center;
   justify-content: space-between;
 
-  button:disabled { color: var(--dim); opacity: 0.6; cursor: default; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .primary:disabled { background: var(--green); }
 }

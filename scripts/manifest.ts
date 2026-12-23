@@ -1,5 +1,6 @@
 import {readFile, realpath} from 'node:fs/promises';
 import {join} from 'node:path';
+import {surnameLookup} from '../src/surnames.ts';
 import {directoryPerson, directoryFamily, manifest, type DirectoryPerson, type Family, type Member} from './schema.ts';
 
 const rus = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
@@ -54,6 +55,7 @@ export async function batches<T, R>(all: T[], read: (item: T) => Promise<R>) {
 export async function readManifest(dir: string) {
   const root = manifest.safeParse(await readJson(dir, 'tree.json'));
   if (!root.success) throw new Error('tree.json: ' + root.error.message);
+  surnameLookup(root.data.surnames);
   const paths = root.data.families;
   if (new Set(paths).size !== paths.length) throw new Error('tree.json: одна семья указана дважды');
   const sources = await batches(paths, async file => {
@@ -99,5 +101,5 @@ export async function readManifest(dir: string) {
     if (data.children) value.children = await batches(data.children, member);
     return {file, folder, value};
   });
-  return {files, rootId: root.data.rootId, definitions};
+  return {files, rootId: root.data.rootId, surnames: root.data.surnames, definitions};
 }

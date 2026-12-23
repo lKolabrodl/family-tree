@@ -65,6 +65,10 @@
   font-size: 36px;
   padding: 5px;
 }
+.person.relative[data-focus='true'] .frame {
+  outline: 2px solid #a8905d;
+  outline-offset: 3px;
+}
 .person-name {
   font: 550 21px/1.28 var(--serif);
   margin-top: 11px;

@@ -47,6 +47,22 @@ header {
   gap: 14px;
   font-size: 14px;
 }
+.family-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  gap: 7px;
+  min-width: 0;
+  font-weight: 500;
+  span {
+    max-width: 13em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b { font-variant-numeric: tabular-nums; }
+}
 .family-filter {
   display: flex;
   align-items: center;
@@ -221,7 +237,7 @@ kbd {
   .find span {
     display: none;
   }
-  .depth {
+  .depth, .family-summary {
     flex: 1;
   }
   .depth select {
@@ -229,8 +245,9 @@ kbd {
     text-align: center;
   }
 }
-@media (max-width: 350px) {
-  .family-filter button + button { display: none; }
+@media (max-width: 395px) {
+  .family-summary svg { display: none; }
+  .family-summary { gap: 4px; font-size: 13px; }
 }
 @media (max-height: 530px) {
   header {

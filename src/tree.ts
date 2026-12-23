@@ -18,13 +18,23 @@ export type Person = {
   detail?: string;
 };
 
+export type Surname = {name: string; aliases: string[]};
+
 export type Tree = {
   demo: boolean;
   rootId: string;
+  surnames?: Surname[];
   people: Record<string, Person>;
 };
 
-export type Branch = Tree & {focusId: string; depth: number; maxDepth: number; total: number; selected?: ReadonlySet<number>};
+export type Branch = Tree & {
+  focusId: string;
+  depth: number;
+  maxDepth: number;
+  total: number;
+  selected?: ReadonlySet<number>;
+  rows?: string[][];
+};
 export type SearchResult = {items: Person[]; more: boolean};
 export type Picture = {file: string; caption?: string; thumbnail: string; url: string};
 export type Detail = {story?: string; photos: Picture[]};

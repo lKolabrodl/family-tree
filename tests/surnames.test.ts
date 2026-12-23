@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {library} from '../src/library.ts';
 import {layout} from '../src/layout.ts';
-import {filterBranch, surnameHue, surnameKey} from '../src/surnames.ts';
+import {filterBranch, matchesSurname, surnameHue, surnameKey} from '../src/surnames.ts';
+import {mergeFamilies} from '../scripts/data.ts';
 
 const archive = library({
   demo: true,
@@ -29,6 +30,13 @@ test('В выборе доступны все фамилии архива, вк�
   assert.deepEqual(family('Орлова').members.map(p => p.id), ['irina', 'ivan', 'pavel']);
   assert.deepEqual(family('Соколов').members.map(p => p.id), ['nina']);
   assert.equal(family('Крылова').members[0].id, 'eva');
+});
+
+test('Обычные формы фамилии работают в поиске даже без словаря', () => {
+  for (const query of ['Белов', 'Белова', 'Беловы']) {
+    assert.deepEqual(archive.search(query + ' Олег').items.map(p => p.id), ['oleg']);
+    assert.ok(matchesSurname(family('Белов'), query));
+  }
 });
 
 test('Фильтр оставляет только выбранную ветвь и путь к ней, сохраняя цвет фамилии', () => {
@@ -62,4 +70,66 @@ test('Фамилия в другом дереве не оставляет пус
   const own = filterBranch(archive.branch('eva', 3), selected);
   assert.equal(own.depth, 1);
   assert.equal(layout(own, 'eva', own.depth, false).nodes[0].person.id, 'eva');
+});
+
+test('От выбранного человека видны и родители, и дети с той же фамилией, независимо от глубины предков', () => {
+  const tree = mergeFamilies([
+    {file: 'a', value: {
+      father: {id: 'dad', firstName: 'Олег', lastName: 'Король'},
+      mother: {id: 'mom', firstName: 'Ирина', lastName: 'Фомина'},
+      children: [{id: 'son', firstName: 'Лев', lastName: 'Король'}],
+    }},
+    {file: 'b', value: {father: {id: 'grandpa', firstName: 'Яков', lastName: 'Король'}, children: ['dad']}},
+  ], false, 'dad');
+  const lib = library({...tree, surnames: [
+    {name: 'Король', aliases: ['Короли']},
+    {name: 'Фомины', aliases: ['Фомин', 'Фомина']},
+  ]});
+  const group = lib.families().find(g => matchesSurname(g, 'короли'))!;
+  const other = lib.families().find(g => matchesSurname(g, 'Фомин'))!;
+  assert.equal(group.name, 'Король');
+  assert.equal(other.name, 'Фомины');
+  assert.equal(lib.search('короли').items.length, 3);
+  assert.equal(lib.search('Фомины').items[0].lastName, 'Фомина');
+  for (const small of [true, false]) {
+    const filtered = lib.branch('', 2, new Set([group.index]));
+    assert.equal(filtered.focusId, 'dad');
+    assert.equal(filtered.rootId, 'dad');
+    assert.equal(filtered.depth, 3);
+    const scene = layout(filtered, filtered.focusId, filtered.depth, small);
+    assert.deepEqual(scene.nodes.map(n => n.person.id), ['grandpa', 'dad', 'son']);
+    assert.equal(new Set(scene.nodes.map(n => n.x)).size, 1);
+    assert.ok(scene.links.every(({a, child}) => a.y < child.y));
+    assert.equal(scene.links.length, 2);
+    const both = lib.branch('', 2, new Set([group.index, other.index]));
+    const family = layout(both, both.focusId, both.depth, small);
+    assert.equal(family.nodes.length, 4);
+    assert.equal(family.couples.length, 1);
+    assert.equal(family.links.filter(l => l.child.person.id === 'son').length, 2);
+  }
+  const partner = lib.branch('', 2, new Set([other.index]));
+  assert.deepEqual(Object.keys(partner.people).sort(), ['dad', 'mom']);
+  assert.equal(layout(partner, 'dad', partner.depth, true).couples.length, 1);
+  assert.deepEqual(Object.keys(lib.branch('', 2, new Set()).people), ['dad', 'grandpa']);
+});
+
+test('Видны братья, сёстры, боковые ветви и отдельные однофамильцы без выдуманных связей', () => {
+  const tree = mergeFamilies([
+    {file: 'a', value: {
+      mother: {id: 'mother', firstName: 'Ирина', lastName: 'Орлова'},
+      children: [{id: 'sister', firstName: 'Вера', lastName: 'Белова'}, {id: 'brother', firstName: 'Илья', lastName: 'Белов'}],
+    }},
+    {file: 'b', value: {father: 'brother', children: [{id: 'nephew', firstName: 'Лев', lastName: 'Белов'}]}},
+    {file: 'c', value: {children: [{id: 'separate', firstName: 'Ольга', lastName: 'Белова'}]}},
+  ]);
+  const lib = library(tree);
+  const belov = lib.families().find(g => matchesSurname(g, 'Беловы'))!;
+  const view = lib.branch('sister', 2, new Set([belov.index]));
+  const scene = layout(view, view.focusId, view.depth, false);
+  const members = scene.nodes.filter(node => node.hue === surnameHue(belov.index));
+  assert.deepEqual(members.map(n => n.person.id).sort(), ['brother', 'nephew', 'separate', 'sister']);
+  assert.equal(scene.nodes.find(n => n.person.id === 'mother')?.hue, undefined);
+  assert.equal(scene.links.length, 3);
+  assert.ok(scene.links.every(l => l.a.person.id !== 'separate' && l.child.person.id !== 'separate'));
+  assert.equal(new Set(scene.nodes.map(n => n.x + ',' + n.y)).size, 5);
 });

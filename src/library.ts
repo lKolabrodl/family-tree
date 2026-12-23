@@ -1,24 +1,30 @@
 import {fullName, generations, years, type Branch, type Person, type Profile, type SearchResult, type Tree} from './tree.ts';
-import {surnameGroups, surnameNumbers, type SurnameGroup} from './surnames.ts';
+import {filterBranch, surnameGroups, surnameKey, surnameLookup, surnameNumbers, type SurnameGroup} from './surnames.ts';
 
 const clean = (s: string) => s.toLowerCase().replaceAll('ё', 'е').trim();
 const collator = new Intl.Collator('ru', {sensitivity: 'base'});
 
 export function library(tree: Tree) {
-  const {rootId, demo} = tree;
+  const {rootId, demo, surnames} = tree;
+  const lookup = surnameLookup(surnames);
   const people: Tree['people'] = Object.assign(Object.create(null), tree.people);
   if (people[rootId].surnameIndex === undefined) {
-    for (const [id, surnameIndex] of surnameNumbers(people)) {
+    for (const [id, surnameIndex] of surnameNumbers(people, surnames)) {
       people[id] = {...people[id], surnameIndex};
     }
   }
   const total = Object.keys(people).length;
-  let index: {p: Person; text: string}[] | undefined;
+  let index: {p: Person; text: string; keys: string[]}[] | undefined;
   let groups: SurnameGroup[] | undefined;
 
   function families() {
-    groups ??= surnameGroups(people).filter(group => group.name).sort((a, b) => collator.compare(a.name, b.name));
+    groups ??= surnameGroups(people, surnames).filter(group => group.name).sort((a, b) => collator.compare(a.name, b.name));
     return groups;
+  }
+
+  function variants(name?: string) {
+    const entry = lookup.get(surnameKey(name));
+    return entry ? [entry.name, ...entry.aliases] : [];
   }
 
   function search(query: string, limit = 30): SearchResult {
@@ -29,21 +35,24 @@ export function library(tree: Tree) {
           collator.compare(a.firstName, b.firstName) ||
           a.id.localeCompare(b.id),
       )
-      .map(p => ({p, text: clean([fullName(p), p.maidenName, p.birthDate, p.deathDate, years(p)].filter(Boolean).join(' '))}));
-    const words = clean(query).split(/\s+/);
+      .map(p => {
+        const fields = [fullName(p), p.maidenName, ...variants(p.lastName), ...variants(p.maidenName), p.birthDate, p.deathDate, years(p)];
+        return {p, text: clean(fields.filter(Boolean).join(' ')), keys: [surnameKey(p.lastName), surnameKey(p.maidenName)]};
+      });
+    const words = clean(query).split(/\s+/).map(word => ({word, key: surnameKey(word)}));
     const items: Person[] = [];
-    for (const {p, text} of index) {
-      if (!words.every(w => text.includes(w))) continue;
+    for (const {p, text, keys} of index) {
+      if (!words.every(({word, key}) => text.includes(word) || keys.includes(key))) continue;
       if (items.length === limit) return {items, more: true};
       items.push(p);
     }
     return {items, more: false};
   }
 
-  function branch(id: string, requested: number): Branch {
+  function branch(id: string, requested: number, selected?: ReadonlySet<number>): Branch {
     const focusId = id in people ? id : rootId;
     const maxDepth = generations(tree, focusId);
-    const depth = Math.min(maxDepth, Math.max(2, requested));
+    const depth = selected?.size ? maxDepth : Math.min(maxDepth, Math.max(2, requested));
     const visible: Branch['people'] = Object.create(null);
     function add(id: string, remaining: number) {
       const p = (visible[id] = people[id]);
@@ -52,7 +61,8 @@ export function library(tree: Tree) {
       if (p.mother) add(p.mother, remaining - 1);
     }
     add(focusId, depth);
-    return {rootId, focusId, depth, maxDepth, demo, total, people: visible};
+    const scope = {rootId, focusId, depth, maxDepth, demo, total, people: visible};
+    return selected?.size ? filterBranch(scope, selected, people) : scope;
   }
 
   function profile(id: string): Profile {

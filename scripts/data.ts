@@ -138,8 +138,8 @@ export async function readTree({dir, demo}: ReturnType<typeof source>): Promise<
   const root = await realpath(dir);
   const entries = await readdir(root, {withFileTypes: true});
   if (entries.some(file => file.name === 'tree.json')) {
-    const {files, rootId} = await readManifest(root);
-    return mergeFamilies(files, demo, rootId);
+    const {files, rootId, surnames} = await readManifest(root);
+    return {...mergeFamilies(files, demo, rootId), surnames};
   }
   const names = entries
     .filter(e => e.isFile() && e.name.endsWith('.json'))

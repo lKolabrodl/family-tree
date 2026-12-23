@@ -79,6 +79,10 @@ export const directoryFamily = z.strictObject({
 export const manifest = z.strictObject({
   $schema: z.string().optional(),
   rootId: id.optional().describe('ID человека, с которого начинается дерево. По умолчанию первый ребёнок.'),
+  surnames: z.array(z.strictObject({
+    name: name.describe('Название семьи в фильтре, например Беловы.'),
+    aliases: z.array(name).min(1).describe('Варианты фамилии для объединения и поиска, например Белов и Белова.'),
+  })).optional().describe('Общие названия и варианты фамилий. Не меняют ФИО и ID.'),
   families: z.array(z.string().regex(/^[\p{L}\p{N}_ -]+\/family\.json$/u, 'Укажи путь вида belov/family.json')).min(1),
 });
 export type DirectoryPerson = z.infer<typeof directoryPerson>;

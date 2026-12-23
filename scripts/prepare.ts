@@ -41,8 +41,8 @@ export async function publish(target: string, build: (next: string) => Promise<v
 
 export async function prepare(storage: ReturnType<typeof source>, output: string, previous: string) {
   const archive = await readTree(storage);
-  const surnames = surnameNumbers(archive.people);
-  const tree: Tree = {rootId: archive.rootId, demo: archive.demo, people: Object.create(null)};
+  const numbers = surnameNumbers(archive.people, archive.surnames);
+  const tree: Tree = {rootId: archive.rootId, demo: archive.demo, surnames: archive.surnames, people: Object.create(null)};
   await mkdir(join(output, 'media'), {recursive: true});
   await mkdir(join(output, 'profiles'), {recursive: true});
   const image = imageBuilder(join(output, 'media'), join(previous, 'media'));
@@ -66,7 +66,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
           deathYear,
           father,
           mother,
-          surnameIndex: surnames.get(id),
+          surnameIndex: numbers.get(id),
         };
         if (p.children.length) person.children = p.children;
         if (p.partners.length) person.partners = p.partners;

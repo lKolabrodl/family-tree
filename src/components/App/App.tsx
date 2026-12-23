@@ -2,7 +2,6 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {get, type Transfer} from '../../load';
 import {library, type Library} from '../../library';
 import type {Tree, Person} from '../../tree';
-import {filterBranch} from '../../surnames';
 import {Dialog} from '../Dialog/Dialog';
 import {Card} from '../Card/Card';
 import {Finder} from '../Finder/Finder';
@@ -36,8 +35,7 @@ export const App: React.FC = () => {
       });
     return () => controller.abort();
   }, []);
-  const scope = useMemo(() => archive?.branch(target, requested), [archive, target, requested]);
-  const tree = useMemo(() => scope && filterBranch(scope, selected), [scope, selected]);
+  const tree = useMemo(() => archive?.branch(target, requested, selected), [archive, target, requested, selected]);
 
   useEffect(() => {
     if (!archive || cardId === null || card) return;
@@ -77,7 +75,7 @@ export const App: React.FC = () => {
         <button className="primary" onClick={() => location.reload()}>Попробовать снова</button>
       </div>
     );
-  if (!archive || !scope || !tree) return <div className="notice" role="status">Загружаем дерево…</div>;
+  if (!archive || !tree) return <div className="notice" role="status">Загружаем дерево…</div>;
   const {focusId: id, maxDepth: max, depth} = tree;
   const count = Object.keys(tree.people).length;
 
@@ -112,10 +110,6 @@ export const App: React.FC = () => {
   };
 
   const _changeDepth = (n: number): void => {
-    if (selected.size) {
-      const available = new Set(Object.values(archive.branch(id, n).people).map(p => p.surnameIndex));
-      setSelected(new Set([...selected].filter(index => available.has(index))));
-    }
     const next = new URL(location.href);
     next.searchParams.set('depth', String(n));
     history.replaceState(null, '', next);
@@ -123,10 +117,6 @@ export const App: React.FC = () => {
   };
 
   const _applyFamilies = (indices: ReadonlySet<number>): void => {
-    if (indices.size) {
-      const needed = filterBranch(archive.branch(id, max), indices).depth;
-      if (needed > scope.depth) _changeDepth(needed);
-    }
     setSelected(indices);
     show(null);
   };
@@ -135,12 +125,12 @@ export const App: React.FC = () => {
     <>
       <Header
         demo={tree.demo}
-        depth={scope.depth}
+        depth={depth}
         max={max}
         onSearch={() => show('search')}
         onDepthChange={_changeDepth}
         onFamilies={() => show('families')}
-        selected={selected.size}
+        selected={selected.size ? archive.families().filter(group => selected.has(group.index)) : []}
         onClear={() => setSelected(new Set())}
       />
       {tree.demo && tree.total === 1000 && stats && (
@@ -167,7 +157,7 @@ export const App: React.FC = () => {
           {panel === 'search' ? (
             <Finder archive={archive} choose={_choose} />
           ) : panel === 'families' ? (
-            <FamilyPicker archive={archive} id={id} selected={selected} apply={_applyFamilies} choose={_choose} />
+            <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_choose} />
           ) : (
             <Card archive={archive} p={panel} choose={_choose} follow={_openCard} />
           )}

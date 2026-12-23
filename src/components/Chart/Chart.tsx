@@ -21,10 +21,19 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) =>
           <span>{h.text}</span>
         </div>
       ))}
-      {!scene.headings.length && <div className="end-note">Предки пока не указаны</div>}
+      {!scene.filtered && !scene.headings.length && <div className="end-note">Предки пока не указаны</div>}
       <svg className="connections" width={width} height={height} aria-hidden="true">
+        {scene.couples.map(([a, b]) => (
+          <path
+            key={'pair:' + a.key + ':' + b.key}
+            style={familyStyle(a.hue ?? b.hue)}
+            d={b.x - a.x <= scene.pitch + 1
+              ? 'M' + (a.x + radius + 6) + ' ' + a.y + 'H' + (b.x - radius - 6)
+              : 'M' + a.x + ' ' + (a.y - radius - 4) + 'v-12H' + b.x + 'v12'}
+          />
+        ))}
         {scene.links.map(l => (
-          <Connection key={l.child.key} link={l} radius={radius} small={small} />
+          <Connection key={l.a.key + ':' + l.child.key} link={l} radius={radius} small={small} />
         ))}
       </svg>
       {scene.nodes.map(({x, y, person: p, branch, key, hue}) => {
@@ -36,6 +45,7 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) =>
             key={key}
             type="button"
             className={'person ' + branch}
+            data-focus={p.id === scene.focusId}
             style={{...familyStyle(hue), left: x, top: y - r, width: lineWidth}}
             aria-label={fullName(p) + ' ' + years(p)}
             title={fullName(p)}
