@@ -1,0 +1,103 @@
+import React, {lazy, Suspense, useState, useEffect} from 'react';
+import {TreeDeciduous} from 'lucide-react';
+import {fullName, years, type Person, type Detail} from '../../tree';
+import {get} from '../../load';
+import type {Library} from '../../library';
+import {Row} from '../Row/Row';
+import {CopyId} from '../CopyId/CopyId';
+import {Portrait} from '../Portrait/Portrait';
+import {Album} from '../Album/Album';
+import {Lightbox} from '../Lightbox/Lightbox';
+import './Card.scss';
+
+interface ICardProps {
+  readonly p: Person;
+  readonly archive: Library;
+  readonly choose: (id: string) => void; // *Показывает дерево выбранного человека.*
+  readonly follow: (person: Person) => void; // *Открывает карточку родственника без смены корня дерева.*
+}
+
+export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
+  const [index, select] = useState<number>(0);
+  const [expanded, expand] = useState<boolean>(false);
+  const [extra, setExtra] = useState<Detail>();
+  const [error, fail] = useState<string>('');
+  const [tab, view] = useState<string>('Родные');
+  const detail = {...archive.profile(p.id), ...extra};
+
+  const _enlarge = (i: number): void => {
+    select(i);
+    expand(true);
+  };
+
+  useEffect(() => {
+    if (!p.detail) return;
+    const controller = new AbortController();
+    get<Detail>(p.detail, controller.signal)
+      .then(setExtra)
+      .catch(e => {
+        if (!controller.signal.aborted) fail(e.message);
+      });
+    return () => controller.abort();
+  }, [p.detail]);
+  const tabs = ['Родные'];
+  if (detail.story) tabs.push('История');
+  if (detail.photos.length) tabs.push('Фото');
+  const groups: [string, Person[]][] = [
+    ['Родители', detail.parents],
+    ['Братья и сёстры', detail.siblings],
+    ['Пара', detail.partners],
+    ['Дети', detail.children],
+  ];
+
+  return (
+    <>
+      <div className={tab === 'Фото' ? 'profile compact-profile' : 'profile'}>
+        <Portrait person={p} />
+        <h2 id="modal-title">{fullName(p)}</h2>
+        {years(p) && <p>{p.birthYear && !p.deathYear ? 'Год рождения ' + p.birthYear : years(p)}</p>}
+        {tab !== 'Фото' && <CopyId id={p.id} />}
+        <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
+      </div>
+      {error && (
+        <p role="alert" className="not-found">{error}</p>
+      )}
+      {p.detail && !extra && !error && (
+        <p className="not-found" role="status">Загружаем историю и фото…</p>
+      )}
+      {tabs.length > 1 && (
+        <div className="tabs" role="group" aria-label="Разделы карточки">
+          {tabs.map(name => (
+            <button key={name} aria-label={name} onClick={() => view(name)} aria-pressed={tab === name}>
+              {name}
+              {name === 'Фото' && <small>{detail.photos.length}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === 'Родные' && (
+        <>
+          {groups.map(
+            ([name, members]) =>
+              members.length > 0 && (
+                <section key={name}>
+                  <h3>{name}</h3>
+                  {members.map(m => (
+                    <Row key={m.id} p={m} onClick={() => follow(m)} />
+                  ))}
+                </section>
+              ),
+          )}
+          {!groups.some(([, members]) => members.length) && <p className="not-found">Родственники пока не указаны.</p>}
+        </>
+      )}
+      {tab === 'История' && (
+        <Suspense fallback={<p role="status">Загружаем историю…</p>}><Story profile={detail} enlarge={_enlarge} /></Suspense>
+      )}
+      {tab === 'Фото' && <Album profile={detail} index={index} select={select} enlarge={_enlarge} />}
+      {expanded && <Lightbox profile={detail} index={index} select={select} close={() => expand(false)} />}
+    </>
+  );
+};
+
+const Story = lazy(() => import('../Story/Story'));

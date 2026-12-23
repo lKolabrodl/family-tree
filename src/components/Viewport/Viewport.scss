@@ -1,0 +1,46 @@
+main {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 0% 90%, #9db89f1a, transparent 49%),
+    radial-gradient(ellipse at 100% 84%, #dcb29020, transparent 45%), var(--paper);
+}
+.view {
+  position: absolute;
+  inset: 10px 0 81px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline-offset: -3px;
+}
+.view.dragging,
+.dragging button {
+  cursor: grabbing;
+}
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0;
+}
+@media (max-width: 600px) {
+  .view {
+    top: 2px;
+    bottom: 75px;
+  }
+}
+@media (max-height: 530px) {
+  .view {
+    inset: 0 0 51px;
+  }
+}
+@media print {
+  .view {
+    inset: 0;
+  }
+  .sheet {
+    transform: scale(var(--print-scale)) translate(-50%, -50%) !important;
+  }
+}

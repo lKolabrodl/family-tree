@@ -1,0 +1,75 @@
+.back:hover {
+  background: #edefe8;
+}
+.back {
+  border-radius: 10px;
+  min-height: 42px;
+  font-weight: 500;
+}
+.zoom {
+  display: flex;
+  align-items: center;
+}
+footer {
+  position: absolute;
+  bottom: 21px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  pointer-events: none;
+}
+footer button,
+footer .zoom {
+  pointer-events: auto;
+}
+.zoom,
+.back {
+  background: #fffffb;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 12px #3b483610;
+  font-size: 14px;
+  border-radius: 15px;
+}
+.back {
+  position: absolute;
+  left: clamp(18px, 3.25vw, 60px);
+  padding: 0 14px;
+}
+.zoom {
+  padding: 3px;
+}
+.zoom i {
+  height: 20px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 3px;
+}
+.zoom output {
+  width: 54px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .back {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 6px;
+    left: 10px;
+  }
+  footer:has(.back) {
+    justify-content: flex-end;
+    padding-right: 10px;
+  }
+  .zoom output {
+    width: 45px;
+  }
+}
+@media (max-height: 530px) {
+  footer {
+    bottom: 4px;
+  }
+}

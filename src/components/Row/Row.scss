@@ -1,0 +1,31 @@
+.row small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  font-weight: 400;
+}
+.row:hover {
+  background: #edefe8;
+}
+.row {
+  display: flex;
+  width: 100%;
+  padding: 10px 7px;
+  border-radius: 9px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.row .portrait {
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  font-size: 16px;
+}
+.row .lucide {
+  margin-left: auto;
+  color: #707968;
+  width: 17px;
+}

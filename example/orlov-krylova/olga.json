@@ -1,7 +1,0 @@
-{
-  "$schema": "../../person.schema.json",
-  "firstName": "Ольга",
-  "lastName": "Крылова",
-  "patronymic": "Игоревна",
-  "birthYear": 1977
-}

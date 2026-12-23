@@ -1,6 +1,20 @@
 /node_modules/
 /dist/
-/data/
+/dist-demo/
+/.family-build-*/
+/.family-dev/
+/.idea/
+# New personal folders stay local. The original sample is part of the project.
+/data/*
+!/data/tree.json
+!/data/belov/
+!/data/belov-fomina/
+!/data/belov-morozova/
+!/data/morozov-zhukova/
+!/data/orlov-krylova/
+!/data/orlov-mirova/
+!/data/orlov-sokolova/
+!/data/sokolov-lukina/
 /demo-1000/
 .env
 .env.*

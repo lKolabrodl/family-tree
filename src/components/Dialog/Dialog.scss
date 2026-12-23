@@ -1,0 +1,46 @@
+.not-found {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  font-weight: 400;
+}
+dialog {
+  width: min(434px, calc(100vw - 28px));
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  color: inherit;
+  background: #fffef9;
+  box-shadow: 0 24px 95px #1c312936;
+  overflow: hidden;
+  max-height: none;
+}
+dialog::backdrop {
+  background: #182e2857;
+  backdrop-filter: blur(3px);
+}
+.panel {
+  padding: 26px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+.dismiss {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #f1f2eb;
+  z-index: 1;
+}
+.panel h2 {
+  font-size: 24px;
+  line-height: 1.28;
+  letter-spacing: -0.5px;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 23px 17px;
+  }
+  .panel h2 {
+    font-size: 21px;
+  }
+}

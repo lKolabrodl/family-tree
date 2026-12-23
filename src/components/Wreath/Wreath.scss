@@ -1,0 +1,11 @@
+.wreath {
+  position: absolute;
+  width: 222px;
+  top: -6px;
+  color: #a8905d;
+  pointer-events: none;
+}
+.compact .wreath {
+  width: 164px;
+  top: -5px;
+}

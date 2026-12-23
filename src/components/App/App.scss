@@ -1,0 +1,51 @@
+.notice .primary {
+  margin-top: 18px;
+}
+.notice p {
+  margin-top: 7px;
+  color: var(--dim);
+}
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 9px 5px 0;
+  font-size: 13px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.metrics strong {
+  color: var(--green);
+  font-weight: 550;
+}
+.metrics button {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 3px;
+}
+.metrics + main .zoom output {
+  width: 68px;
+}
+@media (max-width: 600px) {
+  .metrics {
+    gap: 3px 7px;
+    font-size: 12px;
+    padding-top: 5px;
+  }
+  .metrics + main .zoom output {
+    width: 53px;
+    font-size: 12px;
+  }
+  .metrics + main .back {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+}
+.notice {
+  margin: auto;
+  text-align: center;
+  padding: 26px;
+}

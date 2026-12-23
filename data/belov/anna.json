@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/person.schema.json",
+  "firstName": "Анна",
+  "lastName": "Белова",
+  "patronymic": "Олеговна",
+  "birthYear": 1996,
+  "avatar": "anna.webp",
+  "descriptionFile": "anna.md",
+  "photos": [
+    {
+      "file": "oleg.webp",
+      "caption": "Папа Анны, Олег Белов"
+    },
+    {
+      "file": "irina.webp",
+      "caption": "Мама Анны, Ирина Орлова"
+    },
+    {
+      "file": "nina.webp",
+      "caption": "Бабушка Нина Соколова"
+    }
+  ]
+}

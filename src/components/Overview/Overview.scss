@@ -1,0 +1,23 @@
+@use '../../family';
+.overview .mark,
+.overview path {
+  @include family.colors;
+}
+.overview {
+  display: block;
+  font-family: var(--serif);
+  text-anchor: middle;
+  font-weight: 550;
+}
+.overview .mark {
+  cursor: pointer;
+}
+.overview .lifespan {
+  font-family: 'Golos Text Variable', Arial, sans-serif;
+  font-weight: 400;
+}
+.mark:hover .hit,
+.mark:focus-visible .hit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}

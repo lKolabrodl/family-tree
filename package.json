@@ -7,15 +7,17 @@
     "node": ">=24.13.0"
   },
   "scripts": {
-    "dev": "node --watch server/main.ts --dev",
-    "demo:1000": "npm run build && node server/main.ts --thousand",
-    "build": "tsc --noEmit && vite build",
-    "start": "node server/main.ts",
-    "test": "node --test test/*.test.ts",
-    "check:data": "node server/cli.ts check",
-    "ids": "node server/cli.ts ids",
-    "init:data": "node server/cli.ts init",
-    "schema": "node server/cli.ts schema",
+    "dev": "vite",
+    "demo:1000": "node scripts/build.ts --thousand && vite preview --outDir dist-demo --port 49318",
+    "build": "tsc --noEmit && node scripts/build.ts",
+    "build:data": "node scripts/build.ts --data",
+    "start": "npm run preview",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "check:data": "node scripts/cli.ts check",
+    "ids": "node scripts/cli.ts ids",
+    "init:data": "node scripts/cli.ts init",
+    "schema": "node scripts/cli.ts schema",
     "verify": "npm test && npm run check:data && npm run build"
   },
   "dependencies": {
@@ -33,6 +35,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "sass": "1.109.0",
     "typescript": "7.1.2",
     "vite": "8.4.5"
   }

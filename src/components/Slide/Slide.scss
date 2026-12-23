@@ -1,0 +1,49 @@
+.enlarge {
+  width: 100%;
+  cursor: zoom-in;
+  position: relative;
+}
+.slide img {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 31dvh, 310px);
+  object-fit: contain;
+}
+.slide {
+  touch-action: pan-y pinch-zoom;
+}
+.slide .icon {
+  position: absolute;
+  border-radius: 50%;
+  background: #fffef9ed;
+  box-shadow: 0 2px 6px #223a3121;
+}
+.enlarge svg {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #fffef9dd;
+}
+.slide .next {
+  right: 8px;
+}
+.slide .prev {
+  left: 8px;
+}
+.caption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.caption small {
+  margin-left: auto;
+  color: var(--dim);
+  white-space: nowrap;
+}

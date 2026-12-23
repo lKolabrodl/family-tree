@@ -1,0 +1,48 @@
+.lightbox {
+  width: min(96vw, 1600px);
+  max-width: none;
+  color: white;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.lightbox::backdrop {
+  background: #10251fee;
+}
+.lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 50px 0 12px;
+  max-height: 98dvh;
+}
+.lightbox .slide {
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.lightbox .slide img {
+  width: 100%;
+  max-height: calc(95dvh - 130px);
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.lightbox .icon {
+  color: var(--ink);
+  width: 44px;
+  height: 44px;
+}
+.lightbox .dismiss {
+  top: 0;
+  right: 6px;
+}
+.lightbox .caption {
+  width: min(92%, 800px);
+  margin: 14px auto 0;
+  overflow: auto;
+  max-height: 20dvh;
+}
+.lightbox .caption small {
+  color: #e4e6d9;
+}

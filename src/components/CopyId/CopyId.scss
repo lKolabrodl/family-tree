@@ -1,0 +1,16 @@
+.copy-id {
+  margin-top: 6px;
+  max-width: 100%;
+  min-height: 27px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--green);
+  gap: 6px;
+}
+.copy-id span {
+  user-select: text;
+}
+.copy-id:hover {
+  background: #ebf1e8;
+}

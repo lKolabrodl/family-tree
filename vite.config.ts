@@ -1,12 +1,53 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import {join} from 'node:path';
+import {defineConfig, normalizePath, type Plugin} from 'vite';
+import react from '@vitejs/plugin-react';
+import {baseDir, source} from './scripts/data.ts';
+import {buildArchive} from './scripts/prepare.ts';
 
-export default defineConfig({
-  root: 'client',
+function watchArchive(): Plugin {
+  const storage = source();
+  const dir = normalizePath(storage.dir) + '/';
+  const output = join(baseDir, '.family-dev');
+  const build = () => buildArchive(storage, join(output, 'archive'));
+  return {
+    name: 'family-data',
+    async configureServer(server) {
+      await build();
+      // Use Vite's file middleware so new content hashes work without re-indexing publicDir.
+      server.middlewares.use((request, _, next) => {
+        if (request.url?.startsWith('/archive/')) request.url = '/.family-dev' + request.url;
+        next();
+      });
+      let timer: NodeJS.Timeout;
+      let queue = Promise.resolve();
+      server.watcher.add(storage.dir);
+      server.watcher.on('all', (_, path) => {
+        if (!normalizePath(path).startsWith(dir)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          queue = queue
+            .then(build)
+            .then(() => {
+              server.ws.send({type: 'full-reload'});
+            })
+            .catch(e => {
+              console.error(e.message);
+              server.ws.send({type: 'error', err: {message: e.message, stack: ''}});
+            });
+        }, 150);
+      });
+    },
+  };
+}
+
+export default defineConfig(({command, isPreview}) => ({
+  plugins: [react(), command === 'serve' && !isPreview && watchArchive()],
   publicDir: false,
-  plugins: [react()],
-  build: { outDir: '../dist', emptyOutDir: true },
+  appType: 'mpa',
   server: {
-    fs: { allow: ['client', 'node_modules', 'shared'] },
+    host: '127.0.0.1',
+    watch: {ignored: ['**/.family-dev/**', '**/.family-build-*/**', '**/dist-demo/**']},
+    fs: {allow: ['index.html', 'src', 'node_modules', '.family-dev/archive']},
   },
-})
+  preview: {host: '127.0.0.1'},
+}));

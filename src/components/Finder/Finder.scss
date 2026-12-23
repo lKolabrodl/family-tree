@@ -1,0 +1,43 @@
+.field {
+  display: flex;
+  align-items: center;
+}
+.field {
+  gap: 9px;
+  border: 1px solid var(--wire);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 18px 0 8px;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  cursor: text;
+  font-size: 16px;
+  outline: none;
+}
+.field:focus-within {
+  box-shadow: 0 0 0 2px #347d572b;
+}
+.results {
+  max-height: min(50dvh, 410px);
+  overflow: auto;
+}
+.more {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  font-weight: 500;
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.more:disabled {
+  background: #ebf1e8;
+  cursor: default;
+}
+.more:enabled:hover {
+  background: #eff1ea;
+}

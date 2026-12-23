@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schemas/person.schema.json",
+  "firstName": "Ирина",
+  "lastName": "Орлова",
+  "patronymic": "Ивановна",
+  "birthYear": 1972,
+  "avatar": "irina.webp"
+}

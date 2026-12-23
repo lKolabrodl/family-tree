@@ -1,0 +1,7 @@
+@use '../../family';
+.connections > * {
+  @include family.colors;
+}
+.connections > * {
+  stroke: var(--wire);
+}
