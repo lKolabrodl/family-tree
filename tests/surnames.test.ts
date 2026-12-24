@@ -25,11 +25,30 @@ const branch = archive.branch('anna', 3);
 const family = (name: string) => archive.families().find(group => surnameKey(group.name) === surnameKey(name))!;
 
 test('В выборе доступны все фамилии архива, включая родню вне текущей ветви', () => {
-  assert.equal(archive.families().length, 4);
+  assert.equal(archive.families().length, 5);
   assert.deepEqual(family('Белов').members.map(p => p.id), ['anna', 'oleg', 'lev']);
   assert.deepEqual(family('Орлова').members.map(p => p.id), ['irina', 'ivan', 'pavel']);
   assert.deepEqual(family('Соколов').members.map(p => p.id), ['nina']);
   assert.equal(family('Крылова').members[0].id, 'eva');
+});
+
+test('Фильтр объединяет анкеты без фамилии, сохраняя имена и учитывая девичью фамилию', () => {
+  const lib = library({
+    demo: true, rootId: 'son', people: {
+      son: {id: 'son', firstName: 'Илья', lastName: 'Белов', father: 'dad', mother: 'mom'},
+      dad: {id: 'dad', firstName: 'Пётр'},
+      mom: {id: 'mom', firstName: 'Мария', maidenName: 'Орлова'},
+      other: {id: 'other', firstName: 'Вера'},
+    },
+  });
+  const group = lib.families().find(g => matchesSurname(g, 'не знаю'))!;
+  assert.equal(group.name, 'Фамилия неизвестна');
+  assert.deepEqual(group.members.map(p => p.id), ['dad', 'other']);
+  assert.ok(group.members.every(p => p.lastName === undefined));
+  const view = lib.branch('son', 2, new Set([group.index]));
+  assert.ok(view.people.dad && view.people.other);
+  assert.equal(view.people.mom, undefined);
+  assert.equal(lib.families().length, 3);
 });
 
 test('«Показать всё» включает людей без фамилии и отдельные семьи, обычный фильтр остаётся независимым', () => {

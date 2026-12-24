@@ -14,13 +14,12 @@ export function library(tree: Tree) {
     }
   }
   const total = Object.keys(people).length;
-  // В списке фамилий нет анкет без фамилии, но в полном дереве они нужны.
   const allSurnames: ReadonlySet<number> = new Set(Object.values(people).map(p => p.surnameIndex!));
   let index: {p: Person; text: string; keys: string[]}[] | undefined;
   let groups: SurnameGroup[] | undefined;
 
   function families() {
-    groups ??= surnameGroups(people, surnames).filter(group => group.name).sort((a, b) => collator.compare(a.name, b.name));
+    groups ??= surnameGroups(people, surnames).sort((a, b) => collator.compare(a.name, b.name));
     return groups;
   }
 
