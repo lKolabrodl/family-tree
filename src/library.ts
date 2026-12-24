@@ -14,6 +14,8 @@ export function library(tree: Tree) {
     }
   }
   const total = Object.keys(people).length;
+  // В списке фамилий нет анкет без фамилии, но в полном дереве они нужны.
+  const allSurnames: ReadonlySet<number> = new Set(Object.values(people).map(p => p.surnameIndex!));
   let index: {p: Person; text: string; keys: string[]}[] | undefined;
   let groups: SurnameGroup[] | undefined;
 
@@ -81,7 +83,7 @@ export function library(tree: Tree) {
     };
   }
   const person = (id: string): Person | undefined => people[id];
-  return {branch, profile, person, search, families};
+  return {branch, profile, person, search, families, allSurnames, total};
 }
 
 export type Library = ReturnType<typeof library>;

@@ -32,6 +32,17 @@ test('В выборе доступны все фамилии архива, вк�
   assert.equal(family('Крылова').members[0].id, 'eva');
 });
 
+test('«Показать всё» включает людей без фамилии и отдельные семьи, обычный фильтр остаётся независимым', () => {
+  const view = archive.branch('anna', 2, archive.allSurnames);
+  const scene = layout(view, view.focusId, view.depth, false);
+  assert.equal(scene.nodes.length, archive.total);
+  assert.equal(scene.nodes.filter(n => n.key === 'unknown').length, 1);
+  assert.ok(scene.nodes.some(n => n.key === 'eva'));
+  const filtered = archive.branch('anna', 2, new Set([family('Белов').index]));
+  assert.equal(filtered.people.unknown, undefined);
+  assert.equal(filtered.people.eva, undefined);
+});
+
 test('Обычные формы фамилии работают в поиске даже без словаря', () => {
   for (const query of ['Белов', 'Белова', 'Беловы']) {
     assert.deepEqual(archive.search(query + ' Олег').items.map(p => p.id), ['oleg']);

@@ -131,6 +131,7 @@ export const App: React.FC = () => {
         onDepthChange={_changeDepth}
         onFamilies={() => show('families')}
         selected={selected.size ? archive.families().filter(group => selected.has(group.index)) : []}
+        allCount={selected.size === archive.allSurnames.size ? archive.total : undefined}
         onClear={() => setSelected(new Set())}
       />
       {tree.demo && tree.total === 1000 && stats && (

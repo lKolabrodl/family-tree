@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {ChevronDown, Search} from 'lucide-react';
+import {ChevronDown, Search, UsersRound} from 'lucide-react';
 import type {Library} from '../../library';
 import {familyStyle} from '../../layout';
 import {matchesSurname, surnameHue} from '../../surnames';
@@ -19,10 +19,11 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
   const [expanded, setExpanded] = useState<number | null>(null);
   const groups = archive.families();
   const matches = groups.filter(group => matchesSurname(group, query));
-  const count = groups.reduce((sum, group) => sum + (draft.has(group.index) ? group.members.length : 0), 0);
+  const chosen = groups.filter(group => draft.has(group.index));
+  const count = draft.size === archive.allSurnames.size ? archive.total : chosen.reduce((sum, group) => sum + group.members.length, 0);
 
   const _toggle = (index: number): void => {
-    const next = new Set(draft);
+    const next = new Set(chosen.map(group => group.index));
     if (next.has(index)) next.delete(index); else next.add(index);
     setDraft(next);
   };
@@ -34,7 +35,11 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
         <Search size={18} />
         <input type="search" aria-label="Поиск фамилии" placeholder="Введите фамилию" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      <p>Выбери фамилии, чтобы увидеть всех родных, включая детей. Нажми на число, чтобы открыть список.</p>
+      <p>Нажми на число рядом с фамилией, чтобы увидеть список родных. «Показать всё» откроет и анкеты без фамилии.</p>
+      <button className="family-show-all" onClick={() => apply(archive.allSurnames)}>
+        <UsersRound size={18} aria-hidden="true" />
+        Показать всё · {archive.total}
+      </button>
       <div className="family-list" key={query}>
         {matches.map(({name, index, members}) => {
           const opened = expanded === index;
