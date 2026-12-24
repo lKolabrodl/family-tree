@@ -94,7 +94,7 @@ export function library(tree: Tree) {
     };
   }
   const person = (id: string): Person | undefined => people[id];
-  return {branch, profile, person, search, families, allSurnames, total};
+  return {branch, profile, person, search, families, allSurnames, total, contact: tree.contact};
 }
 
 export type Library = ReturnType<typeof library>;

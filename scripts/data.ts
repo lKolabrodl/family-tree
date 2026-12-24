@@ -1,7 +1,7 @@
 import {readdir, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {familySchema, isoDate, type Entry, type Family, type Member} from './schema.ts';
+import {familySchema, isoDate, siteContact, type Entry, type Family, type Member} from './schema.ts';
 import {batches, readJson, readManifest, type Input} from './manifest.ts';
 import type {Tree} from '../src/tree.ts';
 
@@ -139,7 +139,13 @@ export async function readTree({dir, demo}: ReturnType<typeof source>): Promise<
   const entries = await readdir(root, {withFileTypes: true});
   if (entries.some(file => file.name === 'tree.json')) {
     const {files, rootId, surnames} = await readManifest(root);
-    return {...mergeFamilies(files, demo, rootId), surnames};
+    const archive: Archive = {...mergeFamilies(files, demo, rootId), surnames};
+    if (entries.some(file => file.name === 'site-contact.json')) {
+      const contact = siteContact.safeParse(await readJson(root, 'site-contact.json'));
+      if (!contact.success) throw new Error('site-contact.json: ' + contact.error.message);
+      archive.contact = contact.data;
+    }
+    return archive;
   }
   const names = entries
     .filter(e => e.isFile() && e.name.endsWith('.json'))

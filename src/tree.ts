@@ -19,11 +19,13 @@ export type Person = {
 };
 
 export type Surname = {name: string; aliases: string[]};
+export type SiteContact = {name: string; telegram: string; email: string};
 
 export type Tree = {
   demo: boolean;
   rootId: string;
   surnames?: Surname[];
+  contact?: SiteContact;
   people: Record<string, Person>;
 };
 

@@ -51,6 +51,22 @@ test('Семьи читаются по списку в tree.json. Ссылки �
   assert.equal(await story('older-lev'), 'Лев');
 });
 
+test('Контакты создателя необязательны, проверяются и попадают в опубликованное дерево', async t => {
+  const {dir, save, tree} = await fixture(t);
+  assert.equal((await tree()).contact, undefined);
+  await save('tree.json', {families: ['first/family.json']});
+  await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов'});
+  const contact = {name: 'Анна Белова', telegram: 'example_user', email: 'anna@example.org'};
+  await save('site-contact.json', contact);
+  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
+  assert.deepEqual(library(data).contact, contact);
+  await save('site-contact.json', {...contact, telegram: 'https://example.org'});
+  await assert.rejects(tree(), /site-contact\.json/);
+  await save('site-contact.json', {...contact, email: 'нет почты'});
+  await assert.rejects(tree(), /site-contact\.json/);
+});
+
 test('У семьи уникальный ID. Повтор пути и исчезнувшие ссылки считаются ошибкой', async t => {
   const {tree, save} = await fixture(t);
   await save('second/family.json', {id: 'belov', children: ['belov-oleg-belov']});

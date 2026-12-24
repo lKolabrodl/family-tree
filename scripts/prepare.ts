@@ -42,7 +42,7 @@ export async function publish(target: string, build: (next: string) => Promise<v
 export async function prepare(storage: ReturnType<typeof source>, output: string, previous: string) {
   const archive = await readTree(storage);
   const numbers = surnameNumbers(archive.people, archive.surnames);
-  const tree: Tree = {rootId: archive.rootId, demo: archive.demo, surnames: archive.surnames, people: Object.create(null)};
+  const tree: Tree = {rootId: archive.rootId, demo: archive.demo, surnames: archive.surnames, contact: archive.contact, people: Object.create(null)};
   await mkdir(join(output, 'media'), {recursive: true});
   await mkdir(join(output, 'profiles'), {recursive: true});
   const image = imageBuilder(join(output, 'media'), join(previous, 'media'));

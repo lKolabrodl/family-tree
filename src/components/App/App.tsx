@@ -7,6 +7,7 @@ import {Card} from '../Card/Card';
 import {Finder} from '../Finder/Finder';
 import {FamilyPicker} from '../FamilyPicker/FamilyPicker';
 import {Header} from '../Header/Header';
+import {About} from '../About/About';
 import {Viewport} from '../Viewport/Viewport';
 import './App.scss';
 
@@ -14,7 +15,7 @@ export const App: React.FC = () => {
   const [archive, setArchive] = useState<Library>();
   const [error, fail] = useState<string>('');
   const [url, setUrl] = useState<URL>(() => new URL(location.href));
-  const [picker, show] = useState<'search' | 'families' | null>(null);
+  const [picker, show] = useState<'search' | 'families' | 'about' | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [stats, measure] = useState<Transfer>();
   const target = url.hash.slice(1);
@@ -127,6 +128,7 @@ export const App: React.FC = () => {
         demo={tree.demo}
         depth={depth}
         max={max}
+        onAbout={archive.contact ? () => show('about') : undefined}
         onSearch={() => show('search')}
         onDepthChange={_changeDepth}
         onFamilies={() => show('families')}
@@ -155,7 +157,9 @@ export const App: React.FC = () => {
       <Viewport key={[id, depth, ...selected].join(':')} tree={tree} id={id} depth={depth} open={_openCard} reset={() => _choose(tree.rootId)} />
       {panel && (
         <Dialog key={typeof panel === 'string' ? panel : panel.id} close={_close}>
-          {panel === 'search' ? (
+          {panel === 'about' ? (
+            <About contact={archive.contact!} />
+          ) : panel === 'search' ? (
             <Finder archive={archive} choose={_choose} />
           ) : panel === 'families' ? (
             <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_choose} />

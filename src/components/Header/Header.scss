@@ -36,6 +36,13 @@ header {
   font-size: clamp(21px, 2vw, 27px);
   letter-spacing: -0.75px;
 }
+.brand .about-button {
+  color: var(--green);
+  margin-left: -7px;
+  flex: none;
+
+  svg { width: 21px; height: 21px; }
+}
 .sample {
   font-size: 12px;
   padding: 4px 9px;
@@ -254,10 +261,13 @@ kbd {
     padding: 5px 13px;
     min-height: 52px;
   }
-  .brand {
-    display: none;
-  }
-  .tools {
-    margin: 0 auto;
+  .brand:not(:has(.about-button)) { display: none; }
+  header:not(:has(.about-button)) .tools { margin: 0 auto; }
+  @media (min-width: 380px) and (max-width: 700px) {
+    header:has(.about-button) {
+      display: flex;
+      .brand > :not(.about-button) { display: none; }
+      .tools { flex: 1; }
+    }
   }
 }

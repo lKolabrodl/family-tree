@@ -6,6 +6,11 @@ const id = z
   .string()
   .regex(/^[a-z0-9][a-z0-9_-]{0,383}$/, 'Начни id с буквы a–z или цифры. Дальше можно использовать и знаки - или _.');
 const name = z.string().trim().min(1).max(120);
+export const siteContact = z.strictObject({
+  name,
+  telegram: z.string().regex(/^[a-zA-Z0-9_]+$/, 'Укажи имя пользователя Telegram без @'),
+  email: z.email(),
+});
 const year = z.int().min(1).max(9999);
 export const isoDate = (date: string) => date.split('.').reverse().join('-');
 const calendarDate = z.iso.date();

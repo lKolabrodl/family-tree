@@ -1,5 +1,5 @@
 import React from 'react';
-import {ChevronDown, Layers, ListFilter, Printer, Search, UsersRound, X} from 'lucide-react';
+import {ChevronDown, Info, Layers, ListFilter, Printer, Search, UsersRound, X} from 'lucide-react';
 import type {SurnameGroup} from '../../surnames';
 import brand from '../../sprig.svg';
 import './Header.scss';
@@ -9,6 +9,7 @@ interface IHeaderProps {
   readonly depth: number;
   readonly max: number; // *Сколько поколений известно для выбранного человека.*
   readonly onSearch: () => void;
+  readonly onAbout?: () => void; // *Открывает сведения о создателе древа и его контакты.*
   readonly onDepthChange: (depth: number) => void;
   readonly onFamilies: () => void;
   readonly selected: SurnameGroup[];
@@ -16,7 +17,9 @@ interface IHeaderProps {
   readonly onClear: () => void;
 }
 
-export const Header: React.FC<IHeaderProps> = ({demo, depth, max, onSearch, onDepthChange, onFamilies, selected, allCount, onClear}) => {
+export const Header: React.FC<IHeaderProps> = props => {
+  const {demo, depth, max, onAbout, onSearch, onDepthChange, onFamilies, selected, allCount, onClear} = props;
+
   const count = allCount ?? selected.reduce((sum, group) => sum + group.members.length, 0);
 
   return (
@@ -24,6 +27,11 @@ export const Header: React.FC<IHeaderProps> = ({demo, depth, max, onSearch, onDe
       <div className="brand">
         <img width="37" height="37" src={brand} alt="" />
         <h1>Семейное древо</h1>
+        {onAbout && (
+          <button type="button" className="icon about-button" aria-label="О проекте" title="О проекте" aria-haspopup="dialog" onClick={onAbout}>
+            <Info aria-hidden="true" />
+          </button>
+        )}
         {demo && (
           <span className="sample" title="Вымышленная семья">Пример</span>
         )}
