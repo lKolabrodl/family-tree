@@ -45,6 +45,8 @@ test('Фильтр объединяет анкеты без фамилии, со
   assert.equal(group.name, 'Фамилия неизвестна');
   assert.deepEqual(group.members.map(p => p.id), ['dad', 'other']);
   assert.ok(group.members.every(p => p.lastName === undefined));
+  assert.notEqual(lib.person('dad')?.surnameIndex, lib.person('other')?.surnameIndex);
+  assert.equal(lib.allSurnames.size, lib.families().length);
   const view = lib.branch('son', 2, new Set([group.index]));
   assert.ok(view.people.dad && view.people.other);
   assert.equal(view.people.mom, undefined);

@@ -1,5 +1,5 @@
 import {fullName, generations, years, type Branch, type Person, type Profile, type SearchResult, type Tree} from './tree.ts';
-import {filterBranch, surnameGroups, surnameKey, surnameLookup, surnameNumbers, type SurnameGroup} from './surnames.ts';
+import {filterBranch, surnameGroups, surnameKey, surnameLookup, surnameNumbers} from './surnames.ts';
 
 const clean = (s: string) => s.toLowerCase().replaceAll('ё', 'е').trim();
 const collator = new Intl.Collator('ru', {sensitivity: 'base'});
@@ -14,12 +14,22 @@ export function library(tree: Tree) {
     }
   }
   const total = Object.keys(people).length;
-  const allSurnames: ReadonlySet<number> = new Set(Object.values(people).map(p => p.surnameIndex!));
+  // В фильтре у людей без фамилии один пункт, на схеме у каждого остаётся свой цвет.
+  const rawGroups = surnameGroups(people, surnames);
+  const groups = rawGroups.filter(group => group.name);
+  const unknown = rawGroups.filter(group => !group.name);
+  const unknownIndex = unknown[0]?.index;
+  if (unknown.length) {
+    groups.push({
+      name: 'Фамилия неизвестна', aliases: ['без фамилии', 'не знаю'],
+      index: unknownIndex, members: unknown.flatMap(group => group.members),
+    });
+  }
+  groups.sort((a, b) => collator.compare(a.name, b.name));
+  const allSurnames: ReadonlySet<number> = new Set(groups.map(group => group.index));
   let index: {p: Person; text: string; keys: string[]}[] | undefined;
-  let groups: SurnameGroup[] | undefined;
 
   function families() {
-    groups ??= surnameGroups(people, surnames).sort((a, b) => collator.compare(a.name, b.name));
     return groups;
   }
 
@@ -63,7 +73,9 @@ export function library(tree: Tree) {
     }
     add(focusId, depth);
     const scope = {rootId, focusId, depth, maxDepth, demo, total, people: visible};
-    return selected?.size ? filterBranch(scope, selected, people) : scope;
+    if (!selected?.size) return scope;
+    const indices = unknown.length && selected.has(unknownIndex) ? new Set([...selected, ...unknown.map(group => group.index)]) : selected;
+    return filterBranch(scope, indices, people);
   }
 
   function profile(id: string): Profile {

@@ -53,7 +53,7 @@ export function surnameGroups(people: Tree['people'], surnames?: Surname[]): Sur
     // Если у матери фамилия мужа, её цвет берём по отцу. Явная девичья фамилия точнее.
     const paternal = married.has(p.id) && p.father ? people[p.father]?.lastName : undefined;
     const name = p.maidenName ?? paternal ?? p.lastName ?? '';
-    const key = familyKey(name);
+    const key = familyKey(name) || '#' + p.id;
     const entry = lookup.get(key);
     const group: SurnameGroup = groups.get(key) ?? {
       index: p.surnameIndex ?? groups.size, name: entry?.name ?? name, aliases: entry?.aliases ?? [], members: [],
@@ -61,11 +61,6 @@ export function surnameGroups(people: Tree['people'], surnames?: Surname[]): Sur
     if (!entry && name.length < group.name.length) group.name = name;
     group.members.push(p);
     groups.set(key, group);
-  }
-  const unknown = groups.get('');
-  if (unknown) {
-    unknown.name = 'Фамилия неизвестна';
-    unknown.aliases = ['без фамилии', 'не знаю'];
   }
   return [...groups.values()];
 }
