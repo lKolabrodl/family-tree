@@ -1,9 +1,9 @@
 import React, {memo} from 'react';
 import {fullName, shortName, years, type Person} from '../../tree';
-import {familyStyle, type Scene} from '../../layout';
+import {familyStyle, type Node, type Scene} from '../../layout';
 import {Portrait} from '../Portrait/Portrait';
 import {Wreath} from '../Wreath/Wreath';
-import {Connection} from '../Connection/Connection';
+import {Connection, CoupleConnection, labelEnd} from '../Connection/Connection';
 import './Chart.scss';
 
 interface IChartProps {
@@ -13,6 +13,7 @@ interface IChartProps {
 
 export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) => {
   const {small, width, height, radius} = scene;
+  const _project = (node: Node) => ({cx: node.x, cy: node.y, r: radius, end: labelEnd(node, small)});
 
   return (
     <div className={'scene' + (small ? ' compact' : '')} style={{width, height}}>
@@ -23,14 +24,8 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) =>
       ))}
       {!scene.filtered && !scene.headings.length && <div className="end-note">Предки пока не указаны</div>}
       <svg className="connections" width={width} height={height} aria-hidden="true">
-        {scene.couples.map(([a, b]) => (
-          <path
-            key={'pair:' + a.key + ':' + b.key}
-            style={familyStyle(a.hue ?? b.hue)}
-            d={b.x - a.x <= scene.pitch + 1
-              ? 'M' + (a.x + radius + 6) + ' ' + a.y + 'H' + (b.x - radius - 6)
-              : 'M' + a.x + ' ' + (a.y - radius - 4) + 'v-12H' + b.x + 'v12'}
-          />
+        {scene.couples.map(pair => (
+          <CoupleConnection key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={_project} />
         ))}
         {scene.links.map(l => (
           <Connection key={l.a.key + ':' + l.child.key} link={l} radius={radius} small={small} />

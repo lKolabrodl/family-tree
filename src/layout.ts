@@ -6,6 +6,7 @@ type Branch = 'father' | 'mother' | 'root' | 'relative';
 export type Point = {x: number; y: number};
 export type Node = Point & {person: Person; branch: Branch; key: string; row: number; hue?: number};
 export type Link = {a: Node; b?: Node; child: Node};
+export type Couple = {a: Node; b: Node; children: Node[]; adjacent: boolean};
 export type Heading = {text: string; branch: Branch; x: number; width: number};
 
 export {generations} from './tree.ts';
@@ -21,7 +22,7 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
   const nodes: Node[] = [],
     links: Link[] = [],
     headings: Heading[] = [];
-  const couples: [Node, Node][] = [];
+  const pairs = new Map<string, Couple>();
   const pitch = small ? (tree.rows ? 128 : 106) : 272;
   const gap = tree.rows ? (small ? 193 : 233) : (small ? 174 : 205);
   const radius = small ? 32 : 49;
@@ -70,18 +71,33 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
       }
     }
     cols = placeRows(tree.rows, positions, positions.get(id)?.row ?? 0, pitch);
+    function pair(left: Node, right: Node) {
+      const [a, b] = left.x < right.x ? [left, right] : [right, left];
+      const key = a.key + ':' + b.key;
+      const existing = pairs.get(key);
+      if (existing) return existing;
+      const couple: Couple = {a, b, children: [], adjacent: b.x - a.x <= pitch + 1};
+      pairs.set(key, couple);
+      return couple;
+    }
     for (const child of nodes) {
       const {father, mother, partners} = child.person;
-      for (const key of [father, mother]) {
-        const parent = key && positions.get(key);
-        if (parent && parent.row < child.row) links.push({a: parent, child});
+      const dad = father && positions.get(father);
+      const mom = mother && positions.get(mother);
+      if (dad && mom && dad.row === mom.row && dad.row < child.row) {
+        pair(dad, mom).children.push(child);
+      } else {
+        for (const parent of [dad, mom]) {
+          if (parent && parent.row < child.row) links.push({a: parent, child});
+        }
       }
       for (const key of partners ?? []) {
         const partner = positions.get(key);
-        if (partner && partner.row === child.row && partner.x > child.x) couples.push([child, partner]);
+        if (partner && partner.row === child.row && partner.x > child.x) pair(child, partner);
       }
     }
   } else add(root, depth - 1, 'root', 'r');
+  const couples = [...pairs.values()];
   return {nodes, links, couples, headings, width: cols * pitch, radius, height, pitch, small, filtered: !!tree.selected, focusId: id};
 }
 

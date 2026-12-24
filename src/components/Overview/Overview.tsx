@@ -2,6 +2,7 @@ import React, {useMemo} from 'react';
 import {fullName, shortName, years, type Person} from '../../tree';
 import {familyStyle, type Scene} from '../../layout';
 import {Portrait} from '../Portrait/Portrait';
+import {CoupleConnection, curve, type Projection} from '../Connection/Connection';
 import './Overview.scss';
 
 interface IOverviewProps {
@@ -20,7 +21,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
   const all = useMemo(() => positions(scene), [scene]);
 
   const _edge = (level: number) => height * Math.pow(level / depth, depth >= 8 ? 1.35 : 1);
-  const projected = new Map<string, {cx: number; cy: number; r: number; end: number}>();
+  const projected = new Map<string, Projection>();
   const labels = [];
   const wires = [];
   for (const {node, center, gap} of all) {
@@ -75,50 +76,21 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
       if (!parent) continue;
       const top = projected.get(parent.key)!;
       if (top.end > h || bottom.cy < 0 || Math.min(top.cx, bottom.cx) > w || Math.max(top.cx, bottom.cx) < 0) continue;
-      const stop = bottom.cy - bottom.r;
-      const middle = (top.end + stop) / 2;
-      const d =
-        'M' +
-        top.cx +
-        ' ' +
-        top.end +
-        'C' +
-        top.cx +
-        ' ' +
-        middle +
-        ' ' +
-        bottom.cx +
-        ' ' +
-        middle +
-        ' ' +
-        bottom.cx +
-        ' ' +
-        stop;
       wires.push(
         <path
           key={parent.key + ':' + child.key}
           style={familyStyle(child.hue)}
           stroke="var(--wire)"
           strokeWidth={top.r < 1 ? 0.35 : top.r < 2.5 ? 0.7 : 1.4}
-          d={d}
+          d={curve(top.cx, top.end, bottom.cx, bottom.cy - bottom.r)}
         />,
       );
     }
   }
 
-  for (const [a, b] of scene.couples) {
-    const left = projected.get(a.key)!;
-    const right = projected.get(b.key)!;
-    const y = Math.min(left.cy - left.r, right.cy - right.r) - 5;
+  for (const pair of scene.couples) {
     wires.push(
-      <path
-        key={'pair:' + a.key + ':' + b.key}
-        style={familyStyle(a.hue ?? b.hue)}
-        stroke="var(--wire)"
-        d={b.x - a.x <= scene.pitch + 1
-          ? 'M' + left.cx + ' ' + left.cy + 'L' + right.cx + ' ' + right.cy
-          : 'M' + left.cx + ' ' + left.cy + 'V' + y + 'H' + right.cx + 'V' + right.cy}
-      />,
+      <CoupleConnection key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={node => projected.get(node.key)!} overview />,
     );
   }
   return (

@@ -105,12 +105,35 @@ test('От выбранного человека видны и родители,
     const family = layout(both, both.focusId, both.depth, small);
     assert.equal(family.nodes.length, 4);
     assert.equal(family.couples.length, 1);
-    assert.equal(family.links.filter(l => l.child.person.id === 'son').length, 2);
+    assert.deepEqual(family.couples[0].children.map(n => n.key), ['son']);
+    assert.ok(!family.links.some(l => l.child.person.id === 'son'));
   }
   const partner = lib.branch('', 2, new Set([other.index]));
   assert.deepEqual(Object.keys(partner.people).sort(), ['dad', 'mom']);
-  assert.equal(layout(partner, 'dad', partner.depth, true).couples.length, 1);
+  const pairs = layout(partner, 'dad', partner.depth, true).couples;
+  assert.equal(pairs.length, 1);
+  assert.deepEqual(pairs[0].children, []);
   assert.deepEqual(Object.keys(lib.branch('', 2, new Set()).people), ['dad', 'grandpa']);
+});
+
+test('У общих детей одна развилка на пару, а у ребёнка с одним видимым родителем отдельная линия', () => {
+  const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
+  const lib = library(mergeFamilies([
+    {file: 'a', value: {father: person('dad'), mother: person('mom'), children: [person('son'), person('daughter')]}},
+    {file: 'b', value: {father: 'son', children: [person('grandchild')]}},
+    {file: 'c', value: {father: 'dad', mother: person('other'), children: [person('sibling')]}},
+  ], false, 'son'));
+  const view = lib.branch('son', 2, new Set(lib.families().map(group => group.index)));
+  for (const small of [true, false]) {
+    const scene = layout(view, view.focusId, view.depth, small);
+    assert.deepEqual(scene.links.map(({a, child}) => [a.key, child.key]), [['son', 'grandchild']]);
+    assert.equal(scene.couples.length, 2);
+    const families = scene.couples.map(({a, b, children}) => [[a.key, b.key].sort(), children.map(n => n.key).sort()]);
+    assert.deepEqual(new Set(families), new Set([
+      [['dad', 'mom'], ['daughter', 'son']],
+      [['dad', 'other'], ['sibling']],
+    ]));
+  }
 });
 
 test('Видны братья, сёстры, боковые ветви и отдельные однофамильцы без выдуманных связей', () => {
