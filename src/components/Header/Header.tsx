@@ -48,8 +48,8 @@ export const Header: React.FC<IHeaderProps> = props => {
             <span>Фамилии</span>
             {selected.length > 1 && <b>{selected.length}</b>}
           </button>
-          {count > 0 && (
-            <button onClick={onClear} aria-label="Сбросить выбор фамилий" title="Без фильтра"><X size={16} /></button>
+          {count > 0 && !allCount && (
+            <button onClick={onClear} aria-label="Сбросить выбор фамилий" title="Показать все семьи"><X size={16} /></button>
           )}
         </div>
         {count ? (

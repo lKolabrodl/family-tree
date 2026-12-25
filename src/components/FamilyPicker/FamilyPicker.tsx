@@ -19,11 +19,12 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
   const [expanded, setExpanded] = useState<number | null>(null);
   const groups = archive.families();
   const matches = groups.filter(group => matchesSurname(group, query));
-  const chosen = groups.filter(group => draft.has(group.index));
-  const count = draft.size === archive.allSurnames.size ? archive.total : chosen.reduce((sum, group) => sum + group.members.length, 0);
+  const allChecked = draft.size === archive.allSurnames.size;
+  const selection = draft.size ? draft : archive.allSurnames;
+  const count = groups.reduce((sum, group) => sum + (selection.has(group.index) ? group.members.length : 0), 0);
 
   const _toggle = (index: number): void => {
-    const next = new Set(chosen.map(group => group.index));
+    const next = new Set(draft);
     if (next.has(index)) next.delete(index); else next.add(index);
     setDraft(next);
   };
@@ -35,7 +36,7 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
         <Search size={18} />
         <input type="search" aria-label="Поиск фамилии" placeholder="Введите фамилию" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      <p>Нажми на число рядом с фамилией, чтобы увидеть список родных. «Показать всё» откроет и анкеты без фамилии.</p>
+      <p>Нажми на число рядом с фамилией, чтобы увидеть список родных. Если снять все галочки, на дереве будут все семьи.</p>
       <button className="family-show-all" onClick={() => apply(archive.allSurnames)}>
         <UsersRound size={18} aria-hidden="true" />
         Показать всё · {archive.total}
@@ -69,8 +70,12 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
         {!matches.length && <p role="status">{groups.length ? 'Фамилия не найдена' : 'В анкетах пока нет фамилий'}</p>}
       </div>
       <div className="family-actions">
-        <button disabled={!draft.size && !selected.size} onClick={() => apply(new Set())}>Без фильтра</button>
-        <button className="primary" disabled={!draft.size && !selected.size} onClick={() => apply(draft)}>Показать{count ? ' · ' + count : ''}</button>
+        {allChecked ? (
+          <button onClick={() => setDraft(new Set())}>Снять галочки</button>
+        ) : (
+          <button onClick={() => apply(archive.allSurnames)}>Без фильтра</button>
+        )}
+        <button className="primary" onClick={() => apply(selection)}>Показать · {count}</button>
       </div>
     </div>
   );

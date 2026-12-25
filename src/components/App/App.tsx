@@ -137,7 +137,7 @@ export const App: React.FC = () => {
         onFamilies={() => show('families')}
         selected={selected.size ? archive.families().filter(group => selected.has(group.index)) : []}
         allCount={selected.size === archive.allSurnames.size ? archive.total : undefined}
-        onClear={() => setSelected(new Set())}
+        onClear={() => _applyFamilies(archive.allSurnames)}
       />
       {tree.demo && tree.total === 1000 && stats && (
         <div className="metrics" role="status">
