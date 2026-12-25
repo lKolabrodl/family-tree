@@ -29,7 +29,10 @@ export const App: React.FC = () => {
     const controller = new AbortController();
     get<Tree>('/archive/tree.json', controller.signal, measure)
       .then(result => {
-        if (!controller.signal.aborted) setArchive(library(result));
+        if (controller.signal.aborted) return;
+        const data = library(result);
+        setArchive(data);
+        setSelected(initialSelection(data, new URL(location.href)));
       })
       .catch(e => {
         if (!controller.signal.aborted) fail(e.message);
@@ -49,7 +52,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const _nav = () => {
       const next = new URL(location.href);
-      if (next.hash !== url.hash) setSelected(new Set());
+      if (archive && next.hash !== url.hash) setSelected(initialSelection(archive, next));
       setUrl(next);
       show(null);
     };
@@ -67,7 +70,7 @@ export const App: React.FC = () => {
       window.removeEventListener('popstate', _nav);
       window.removeEventListener('keydown', _key);
     };
-  }, [panel, url.hash]);
+  }, [archive, panel, url.hash]);
   if (error)
     return (
       <div className="notice" role="alert">
@@ -171,3 +174,8 @@ export const App: React.FC = () => {
     </>
   );
 };
+
+function initialSelection(archive: Library, url: URL): ReadonlySet<number> {
+  if (url.hash || url.searchParams.has('depth') || url.searchParams.has('card')) return new Set();
+  return archive.defaultSurnames;
+}

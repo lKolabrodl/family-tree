@@ -27,6 +27,9 @@ export function library(tree: Tree) {
   }
   groups.sort((a, b) => collator.compare(a.name, b.name));
   const allSurnames: ReadonlySet<number> = new Set(groups.map(group => group.index));
+  const defaultSurnames: ReadonlySet<number> = new Set(
+    groups.filter(group => lookup.get(surnameKey(group.name))?.selectedByDefault).map(group => group.index),
+  );
   let index: {p: Person; text: string; keys: string[]}[] | undefined;
 
   function families() {
@@ -94,7 +97,7 @@ export function library(tree: Tree) {
     };
   }
   const person = (id: string): Person | undefined => people[id];
-  return {branch, profile, person, search, families, allSurnames, total, contact: tree.contact};
+  return {branch, profile, person, search, families, allSurnames, defaultSurnames, total, contact: tree.contact};
 }
 
 export type Library = ReturnType<typeof library>;

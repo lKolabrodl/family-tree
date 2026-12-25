@@ -87,6 +87,7 @@ export const manifest = z.strictObject({
   surnames: z.array(z.strictObject({
     name: name.describe('Название семьи в фильтре, например Беловы.'),
     aliases: z.array(name).min(1).describe('Варианты фамилии для объединения и поиска, например Белов и Белова.'),
+    selectedByDefault: z.boolean().optional().describe('Выбирать эту семью при открытии главной страницы.'),
   })).optional().describe('Общие названия и варианты фамилий. Не меняют ФИО и ID.'),
   families: z.array(z.string().regex(/^[\p{L}\p{N}_ -]+\/family\.json$/u, 'Укажи путь вида belov/family.json')).min(1),
 });

@@ -18,7 +18,7 @@ export type Person = {
   detail?: string;
 };
 
-export type Surname = {name: string; aliases: string[]};
+export type Surname = {name: string; aliases: string[]; selectedByDefault?: boolean};
 export type SiteContact = {name: string; telegram: string; email: string};
 
 export type Tree = {

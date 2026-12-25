@@ -123,6 +123,26 @@ test('Словарь фамилий из tree.json доходит до обеи�
   await assert.rejects(tree(), /tree.json/);
 });
 
+test('Начальный фильтр выбирает две отмеченные семьи и оставляет остальные доступными', async t => {
+  const {dir, save} = await fixture(t);
+  await save('tree.json', {families: ['first/family.json'], surnames: [
+    {name: 'Беловы', aliases: ['Белов'], selectedByDefault: true},
+    {name: 'Орловы', aliases: ['Орлов'], selectedByDefault: true},
+    {name: 'Соколовы', aliases: ['Соколов']},
+  ]});
+  await save('first/family.json', {id: 'home', children: [
+    {firstName: 'Иван', lastName: 'Соколов'},
+    {firstName: 'Ирина', lastName: 'Орлова'},
+    {firstName: 'Илья', lastName: 'Белов'},
+  ]});
+  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
+  const lib = library(data);
+  assert.deepEqual(lib.families().filter(g => lib.defaultSurnames.has(g.index)).map(g => g.name), ['Беловы', 'Орловы']);
+  assert.equal(lib.allSurnames.size, 3);
+  assert.equal(library({...data, surnames: []}).defaultSurnames.size, 0);
+});
+
 test('Большой пример содержит 500 папок и 1000 связанных анкет в 10 поколениях', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'big-family-'));
   t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));
