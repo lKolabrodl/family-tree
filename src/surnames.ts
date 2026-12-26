@@ -34,6 +34,17 @@ export function matchesSurname(group: Surname, query: string) {
   return !key || [group.name, ...group.aliases].some(name => surnameKey(name).includes(key));
 }
 
+export function surnameSections(groups: SurnameGroup[], query: string) {
+  const main: SurnameGroup[] = [];
+  const other: SurnameGroup[] = [];
+  const searching = !!query.trim();
+  for (const group of groups) {
+    if (searching && !matchesSurname(group, query)) continue;
+    if (!searching && group.members.length < 10) other.push(group); else main.push(group);
+  }
+  return {main, other};
+}
+
 export function surnameGroups(people: Tree['people'], surnames?: Surname[]): SurnameGroup[] {
   const lookup = surnameLookup(surnames);
   const familyKey = (name?: string) => {

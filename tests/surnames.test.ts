@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {library} from '../src/library.ts';
 import {layout} from '../src/layout.ts';
-import {filterBranch, matchesSurname, surnameHue, surnameKey} from '../src/surnames.ts';
+import {filterBranch, matchesSurname, surnameHue, surnameKey, surnameSections} from '../src/surnames.ts';
 import {mergeFamilies} from '../scripts/data.ts';
 
 const archive = library({
@@ -62,6 +62,18 @@ test('«Показать всё» включает людей без фамил�
   const filtered = archive.branch('anna', 2, new Set([family('Белов').index]));
   assert.equal(filtered.people.unknown, undefined);
   assert.equal(filtered.people.eva, undefined);
+});
+
+test('В «Остальное» попадают фамилии с 1–9 анкетами, а поиск сразу показывает их по имени и вариантам', () => {
+  const small = {...family('Белов'), members: Array(9).fill(archive.person('anna')), aliases: ['Северные']};
+  const large = {...family('Орлов'), members: Array(10).fill(archive.person('ivan'))};
+  const single = family('Соколова');
+  const groups = [small, large, single];
+  assert.deepEqual(surnameSections(groups, '  '), {main: [large], other: [small, single]});
+  assert.deepEqual(surnameSections(groups, 'белова'), {main: [small], other: []});
+  assert.deepEqual(surnameSections(groups, 'север'), {main: [small], other: []});
+  assert.deepEqual(surnameSections(groups, 'нет такой'), {main: [], other: []});
+  assert.deepEqual(surnameSections([large], ''), {main: [large], other: []});
 });
 
 test('Обычные формы фамилии работают в поиске даже без словаря', () => {

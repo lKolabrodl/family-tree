@@ -59,7 +59,9 @@ export type Profile = Detail & {
   children: Person[];
 };
 
-export function generations(tree: Tree, id: string, cap = 10): number {
+export const MAX_GENERATIONS = 10;
+
+export function generations(tree: Tree, id: string, cap = MAX_GENERATIONS): number {
   const {father, mother} = tree.people[id];
   if (cap === 1 || !(father || mother)) return 1;
   return 1 + Math.max(father ? generations(tree, father, cap - 1) : 0, mother ? generations(tree, mother, cap - 1) : 0);

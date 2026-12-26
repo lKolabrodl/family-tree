@@ -1,7 +1,11 @@
+.panel:has(.family-picker) {
+  max-height: calc(100dvh - 32px);
+}
+
 .family-picker {
   display: flex;
   flex-direction: column;
-  max-height: max(440px, calc(85dvh - 52px));
+  max-height: max(440px, calc(100dvh - 84px));
 
   h2 { padding-right: 28px; }
 
@@ -15,13 +19,18 @@
   .family-list {
     overflow-y: auto;
     min-height: 92px;
-    max-height: min(43dvh, 400px);
+    max-height: min(50dvh, 400px);
     overscroll-behavior: contain;
     margin: 0 -4px;
     padding: 0 4px;
   }
 
   .row { padding-left: 24px; }
+
+  @media (max-height: 700px) {
+    .field { margin: 10px 0 0; }
+    .family-actions { margin-top: 6px; padding-top: 8px; }
+  }
 }
 
 .family-show-all {
@@ -85,6 +94,38 @@
 
     &[aria-expanded='true'] svg { transform: rotate(180deg); }
   }
+}
+
+.family-other {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 10px;
+  margin-top: 4px;
+  border-radius: 10px;
+  background: #f3f3ec;
+  color: var(--green);
+  font-weight: 500;
+  text-align: left;
+
+  span {
+    margin-left: auto;
+    color: var(--dim);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  &[data-selected='true'] {
+    background: #e8f0e9;
+    span { color: var(--green); }
+  }
+  &:hover { background: #e1ebe3; }
+  &[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+}
+
+.family-nested {
+  margin: 4px 0 0 18px;
+  padding-left: 8px;
+  border-left: 1px solid #c7d7cc;
 }
 
 .family-actions {

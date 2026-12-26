@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {get, type Transfer} from '../../load';
 import {library, type Library} from '../../library';
-import {initialSelection, isStartView, treeUrl} from '../../navigation';
+import {initialSelection, isStartView, requestedDepth, treeUrl} from '../../navigation';
 import type {Tree, Person} from '../../tree';
 import {Dialog} from '../Dialog/Dialog';
 import {Card} from '../Card/Card';
@@ -20,8 +20,7 @@ export const App: React.FC = () => {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [stats, measure] = useState<Transfer>();
   const target = url.hash.slice(1);
-  const depthParam = Number(url.searchParams.get('depth'));
-  const requested = Number.isInteger(depthParam) && depthParam >= 2 && depthParam <= 10 ? depthParam : 3;
+  const requested = requestedDepth(url);
   const cardId = url.searchParams.get('card');
   const card = cardId ? archive?.person(cardId) : undefined;
   const panel = card ?? picker;
@@ -145,15 +144,7 @@ export const App: React.FC = () => {
           <strong>{count === 1000 ? '1 000' : count} из 1 000</strong>
           <span title="Размер всего дерева до сжатия, без фотографий">JSON {(stats.bytes / 1024).toFixed(1).replace('.', ',')} КБ</span>
           <span title="Первая загрузка и разбор всего дерева без отрисовки">{Math.round(stats.ms)} мс</span>
-          <button
-            onClick={() => {
-              if (count === tree.total) _changeDepth(3);
-              else {
-                _changeDepth(10);
-                _choose(tree.rootId);
-              }
-            }}
-          >
+          <button onClick={() => count === tree.total ? _changeDepth(3) : _choose(tree.rootId)}>
             {count === tree.total ? '3 поколения' : 'Все 1 000'}
           </button>
         </div>
