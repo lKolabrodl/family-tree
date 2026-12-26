@@ -4,7 +4,7 @@ import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import sharp from 'sharp';
-import {buildArchive} from '../scripts/prepare.ts';
+import {buildArchive} from './prepare.ts';
 import {library} from '../src/library.ts';
 
 async function fixture(t: TestContext) {

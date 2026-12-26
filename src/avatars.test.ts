@@ -4,8 +4,8 @@ import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import sharp from 'sharp';
 import {baseDir, mergeFamilies} from '../scripts/data.ts';
-import {avatarFile, portraitSource} from '../src/avatars.ts';
-import type {Person} from '../src/tree.ts';
+import {avatarFile, portraitSource} from './avatars.ts';
+import type {Person} from './tree.ts';
 
 test('Один ID даёт один портрет независимо от имени, цвета ветви и положения в дереве', () => {
   const person: Person = {id: 'belov-ilya-belov', firstName: 'Илья', gender: 'male'};

@@ -1,7 +1,7 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {ZoomControls} from '../../src/components/ZoomControls/ZoomControls';
+import {ZoomControls} from './ZoomControls';
 
 test('округляет масштаб до процентов, меняет его в обе стороны и вписывает дерево', async () => {
   const zoom = jest.fn();

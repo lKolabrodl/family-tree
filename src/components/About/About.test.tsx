@@ -1,6 +1,6 @@
 import {expect, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
-import {About} from '../../src/components/About/About';
+import {About} from './About';
 
 test('показывает автора и ссылки для связи', () => {
   render(<About contact={{name: 'Ольга', telegram: 'family_tree', email: 'tree@example.org'}} />);

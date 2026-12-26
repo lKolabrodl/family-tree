@@ -1,9 +1,9 @@
 import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Viewport} from '../../src/components/Viewport/Viewport';
-import {archive, tree} from './fixtures';
-import {library} from '../../src/library';
+import {Viewport} from './Viewport';
+import {archive, tree} from '../testFixtures';
+import {library} from '../../library';
 
 const branch = archive.branch('anna', 2);
 

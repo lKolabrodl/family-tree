@@ -1,9 +1,9 @@
 import {afterEach, expect, test} from '@jest/globals';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {App} from '../../src/components/App/App';
-import {fetchMock, respondWith} from './fetch';
-import {ivan, tree} from './fixtures';
+import {App} from './App';
+import {fetchMock, respondWith} from '../../load.mock';
+import {ivan, tree} from '../testFixtures';
 
 afterEach(() => {
   history.replaceState(null, '', '/');

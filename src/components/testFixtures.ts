@@ -1,5 +1,5 @@
-import {library} from '../../src/library';
-import type {Person, Profile, Tree} from '../../src/tree';
+import {library} from '../library';
+import type {Person, Profile, Tree} from '../tree';
 
 export const anna: Person = {
   id: 'anna', firstName: 'Анна', lastName: 'Белова', birthYear: 1985, father: 'ivan', mother: 'vera',

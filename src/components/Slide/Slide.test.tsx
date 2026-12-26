@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Slide} from '../../src/components/Slide/Slide';
-import {profile} from './fixtures';
+import {Slide} from './Slide';
+import {profile} from '../testFixtures';
 
 test('листит по кругу и подставляет имя человека при отсутствии подписи', async () => {
   const select = jest.fn();

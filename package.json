@@ -14,7 +14,7 @@
     "start": "npm run preview",
     "preview": "vite preview",
     "test": "npm run test:node && npm run test:components",
-    "test:node": "node --test tests/*.test.ts",
+    "test:node": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "test:components": "jest",
     "check:data": "node scripts/cli.ts check",
     "ids": "node scripts/cli.ts ids",

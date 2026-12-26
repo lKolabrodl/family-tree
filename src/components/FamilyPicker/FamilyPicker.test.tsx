@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {FamilyPicker} from '../../src/components/FamilyPicker/FamilyPicker';
-import {archive} from './fixtures';
+import {FamilyPicker} from './FamilyPicker';
+import {archive} from '../testFixtures';
 
 test('сохраняет выбор при поиске и применяет его только после подтверждения', async () => {
   const apply = jest.fn();

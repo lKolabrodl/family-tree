@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {library} from '../src/library.ts';
-import {initialSelection, isStartView, requestedDepth, treeUrl} from '../src/navigation.ts';
+import {library} from './library.ts';
+import {initialSelection, isStartView, requestedDepth, treeUrl} from './navigation.ts';
 
 const archive = {defaultSurnames: new Set([1, 4])};
 const home = new URL('https://example.org/tree/');

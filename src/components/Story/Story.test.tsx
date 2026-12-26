@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Story} from '../../src/components/Story/Story';
-import {profile} from './fixtures';
+import {Story} from './Story';
+import {profile} from '../testFixtures';
 
 test('открывает фотографию из альбома по имени файла из Markdown', async () => {
   const enlarge = jest.fn();

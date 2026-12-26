@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "jsx": "react-jsx"
   },
-  "include": ["src","scripts","tests","vite.config.ts"]
+  "include": ["src","scripts","jest.setup.ts","vite.config.ts"]
 }

@@ -1,9 +1,9 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Finder} from '../../src/components/Finder/Finder';
-import {library} from '../../src/library';
-import {archive, tree} from './fixtures';
+import {Finder} from './Finder';
+import {library} from '../../library';
+import {archive, tree} from '../testFixtures';
 
 test('находит человека по году и выбирает первый результат по Enter', async () => {
   const choose = jest.fn();

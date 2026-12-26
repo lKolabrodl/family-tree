@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {baseDir, readTree, mediaPath} from '../scripts/data.ts';
-import {generatedId} from '../scripts/manifest.ts';
+import {baseDir, readTree, mediaPath} from './data.ts';
+import {generatedId} from './manifest.ts';
 import {library} from '../src/library.ts';
-import {buildArchive} from '../scripts/prepare.ts';
-import {schemas} from '../scripts/schema.ts';
-import {thousandDemo} from '../scripts/thousand.ts';
+import {buildArchive} from './prepare.ts';
+import {schemas} from './schema.ts';
+import {thousandDemo} from './thousand.ts';
 
 async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), 'pedigree-'));

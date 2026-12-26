@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
-import {Overview} from '../../src/components/Overview/Overview';
-import {layout} from '../../src/layout';
-import {ivan, tree, vera} from './fixtures';
+import {Overview} from './Overview';
+import {layout} from '../../layout';
+import {ivan, tree, vera} from '../testFixtures';
 
 const props = {scene: layout(tree, 'anna', 2, false), depth: 2, w: 800, h: 500, width: 800, height: 500, x: 0, y: 0};
 

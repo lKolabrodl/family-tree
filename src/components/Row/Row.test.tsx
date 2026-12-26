@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Row} from '../../src/components/Row/Row';
-import {ivan, vera} from './fixtures';
+import {Row} from './Row';
+import {ivan, vera} from '../testFixtures';
 
 test('показывает полное имя с годами жизни и передаёт нажатие', async () => {
   const onClick = jest.fn();

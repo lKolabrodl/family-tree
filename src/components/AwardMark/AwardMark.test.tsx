@@ -1,6 +1,6 @@
 import {expect, test} from '@jest/globals';
 import {render} from '@testing-library/react';
-import {AwardMark} from '../../src/components/AwardMark/AwardMark';
+import {AwardMark} from './AwardMark';
 
 test('при радиусе от 20 пикселей заменяет точку медалью', () => {
   const {container, rerender} = render(<AwardMark radius={19} />);

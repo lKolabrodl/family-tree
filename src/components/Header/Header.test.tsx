@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Header} from '../../src/components/Header/Header';
-import {archive} from './fixtures';
+import {Header} from './Header';
+import {archive} from '../testFixtures';
 
 const props = {
   demo: false, max: 5, depth: 2, selected: [],

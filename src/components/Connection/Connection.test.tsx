@@ -1,8 +1,8 @@
 import {expect, test} from '@jest/globals';
 import {render} from '@testing-library/react';
-import {Connection, CoupleConnection} from '../../src/components/Connection/Connection';
-import type {Node} from '../../src/layout';
-import {anna, ivan, vera} from './fixtures';
+import {Connection, CoupleConnection} from './Connection';
+import type {Node} from '../../layout';
+import {anna, ivan, vera} from '../testFixtures';
 
 const a: Node = {key: 'a', person: ivan, x: 50, y: 50, row: 0, branch: 'father'};
 const b: Node = {key: 'b', person: vera, x: 250, y: 50, row: 0, branch: 'mother'};

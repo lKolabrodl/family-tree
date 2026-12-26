@@ -1,7 +1,7 @@
 import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Dialog} from '../../src/components/Dialog/Dialog';
+import {Dialog} from './Dialog';
 
 test('открывает диалог, ставит фокус в поле и закрывает окно при размонтировании', () => {
   const {unmount} = render(<Dialog close={jest.fn()}><input /></Dialog>);

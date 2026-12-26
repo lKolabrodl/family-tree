@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {library} from '../src/library.ts';
-import {layout} from '../src/layout.ts';
-import {filterBranch, matchesSurname, surnameHue, surnameKey, surnameSections} from '../src/surnames.ts';
+import {library} from './library.ts';
+import {layout} from './layout.ts';
+import {filterBranch, matchesSurname, surnameHue, surnameKey, surnameSections} from './surnames.ts';
 import {mergeFamilies} from '../scripts/data.ts';
 
 const archive = library({

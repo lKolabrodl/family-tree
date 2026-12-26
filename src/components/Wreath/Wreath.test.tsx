@@ -1,6 +1,6 @@
 import {expect, test} from '@jest/globals';
 import {render} from '@testing-library/react';
-import {Wreath} from '../../src/components/Wreath/Wreath';
+import {Wreath} from './Wreath';
 
 test('рисует две зеркальные ветви и скрывает украшение от скринридера', () => {
   const {container} = render(<Wreath />);

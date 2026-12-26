@@ -1,9 +1,9 @@
 import {expect, jest, test} from '@jest/globals';
 import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Card} from '../../src/components/Card/Card';
-import {fetchMock, respondWith} from './fetch';
-import {anna, archive, profile} from './fixtures';
+import {Card} from './Card';
+import {fetchMock, respondWith} from '../../load.mock';
+import {anna, archive, profile} from '../testFixtures';
 
 test('различает переход к родственнику и открытие дерева выбранного человека', async () => {
   const choose = jest.fn();

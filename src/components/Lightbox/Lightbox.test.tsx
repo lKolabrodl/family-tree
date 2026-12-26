@@ -1,8 +1,8 @@
 import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Lightbox, LightboxFrame} from '../../src/components/Lightbox/Lightbox';
-import {profile} from './fixtures';
+import {Lightbox, LightboxFrame} from './Lightbox';
+import {profile} from '../testFixtures';
 
 test('листит снимки с клавиатуры и закрывается по кнопке', async () => {
   const select = jest.fn();
