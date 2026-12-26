@@ -86,10 +86,12 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
       }
       return couple;
     }
+    const parents: Relatives = new Map();
     for (const child of nodes) {
       const {father, mother, partners} = child.person;
       const dad = father && positions.get(father);
       const mom = mother && positions.get(mother);
+      parents.set(child, [dad, mom].filter((p): p is Node => !!p && p.row === child.row - 1));
       if (dad && mom && dad.row === mom.row && dad.row < child.row) {
         pair(dad, mom).children.push(child);
       } else {
@@ -102,7 +104,7 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
         if (partner && partner.row === child.row && partner !== child) pair(child, partner);
       }
     }
-    cols = placeRows(tree.rows, positions, partnersById, positions.get(id)?.row ?? 0, pitch);
+    cols = placeRows(tree.rows, positions, partnersById, parents, pitch);
     for (const {a, b, children} of pairs.values()) {
       const [left, right] = a.x < b.x ? [a, b] : [b, a];
       couples.push({a: left, b: right, children, adjacent: right.x - left.x <= pitch + 1});
@@ -111,42 +113,146 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
   return {nodes, links, couples, headings, width: cols * pitch, radius, height, pitch, small, filtered: !!tree.selected, focusId: id};
 }
 
-// Начинаем с поколения выбранного человека. Соседние поколения выравниваем
-// по родителям или детям, оставляя не меньше одного места на каждый портрет.
-function placeRows(rows: string[][], positions: Map<string, Node>, partners: Map<string, string[]>, start: number, pitch: number) {
-  let left = 0, right = 0;
-  const place = (row: number) => {
-    const ids = rows[row];
-    const targets = new Map<string, number>();
-    for (const id of ids) {
-      const p = positions.get(id)!.person;
-      const relatives = row < start ? p.children ?? [] : [p.father, p.mother];
-      const xs: number[] = [];
-      for (const key of relatives) {
-        const node = key && positions.get(key);
-        if (node && node.row === row + Math.sign(start - row)) xs.push(node.x);
-      }
-      if (xs.length) targets.set(id, xs.reduce((sum, x) => sum + x, 0) / xs.length);
+type Household = {members: Node[]; year: number};
+type Relatives = Map<Node, Node[]>;
+
+// Если две ветви сходятся у потомков, оставляем их рядом и в этом ряду.
+// Одна семья может соединять сразу несколько таких ветвей.
+function groupBranches(households: Household[], descendants: Household[][], parents: Relatives) {
+  const groups = new Map<Node, Set<Household>>();
+  for (const household of households) {
+    const group = new Set([household]);
+    for (const member of household.members) {
+      groups.set(member, group);
     }
-    const order = orderRow(ids, positions, partners, targets);
-    const center = order.reduce((sum, id) => sum + (targets.get(id) ?? 0), 0) / order.length;
-    const first = center - (order.length - 1) / 2;
-    for (const [i, id] of order.entries()) {
-      positions.get(id)!.x = first + i;
-    }
-    left = Math.min(left, first);
-    right = Math.max(right, first + order.length - 1);
-  };
-  for (let row = start; row >= 0; row--) {
-    place(row);
   }
-  for (let row = start + 1; row < rows.length; row++) {
-    place(row);
+  for (const branch of descendants) {
+    const ancestors = branch.flatMap(h => h.members.flatMap(n => parents.get(n)!));
+    if (ancestors.length < 2) continue;
+    let joined = groups.get(ancestors[0])!;
+    for (const parent of ancestors) {
+      let group = groups.get(parent)!;
+      if (group === joined) continue;
+      if (group.size > joined.size) [group, joined] = [joined, group];
+      for (const household of group) {
+        joined.add(household);
+        for (const member of household.members) {
+          groups.set(member, joined);
+        }
+      }
+    }
+  }
+  return Array.from(new Set(groups.values()), group => [...group]);
+}
+
+function average(xs: number[], fallback = 0) {
+  return xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : fallback;
+}
+
+// Супругов из разных ветвей ставим в том же порядке, что и их родителей.
+function orderBranch(households: Household[], parents: Relatives) {
+  households.sort((a, b) => a.members[0].x - b.members[0].x);
+  const anchored = households.flatMap((household, index) => {
+    const origins = household.members.map(n => parents.get(n)!).filter(ps => ps.length).map(ps => average(ps.map(p => p.x)));
+    if (!origins.length) return [];
+    if (origins[0] > origins.at(-1)!) household.members.reverse();
+    return [{index, household, target: average(origins)}];
+  });
+  if (!anchored.length) {
+    const target = average(households.flatMap(h => h.members.map(n => n.x)));
+    return {target, year: households[0].year, households};
+  }
+
+  // Семьи без видимых родителей сохраняют места, найденные по детям.
+  const slots = anchored.map(f => f.index);
+  anchored.sort((a, b) => a.target - b.target);
+  anchored.forEach((f, i) => households[slots[i]] = f.household);
+  return {target: average(anchored.map(f => f.target)), year: anchored[0].household.year, households};
+}
+
+function placeRows(rows: string[][], positions: Map<string, Node>, partners: Map<string, string[]>, parents: Relatives, pitch: number) {
+  const children: Relatives = new Map();
+  for (const [child, relatives] of parents) {
+    for (const parent of relatives) {
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent)!.push(child);
+    }
+  }
+
+  // Снизу вверх намечаем порядок по детям для ветвей без видимых родителей.
+  const levels: Household[][][] = [];
+  for (let row = rows.length - 1; row >= 0; row--) {
+    const households = partnerChains(rows[row], partners).map(ids => {
+      const members = ids.map(id => positions.get(id)!);
+      const lead = members.find(n => n.person.gender === 'male') ?? members[0];
+      if (members.length === 2 && lead === members[1]) members.reverse();
+      const target = average(members.flatMap(n => children.get(n) ?? []).map(n => n.x));
+      return {members, year: lead.person.birthYear ?? Infinity, target};
+    });
+    levels[row] = groupBranches(households, levels[row + 1] ?? [], parents);
+    households.sort((a, b) => a.target - b.target || a.year - b.year);
+    setOrder(households, rows[row].length);
+  }
+
+  // Сверху вниз расставляем семьи по родителям, при равенстве — по старшинству.
+  const ordered = levels.map((branches, row) => {
+    const groups = branches.map(branch => orderBranch(branch, parents));
+    groups.sort((a, b) => a.target - b.target || a.year - b.year);
+    const households = groups.flatMap(group => group.households);
+    setOrder(households, rows[row].length);
+    return households;
+  });
+
+  const cols = Math.max(...rows.map(ids => ids.length));
+  const widest = rows.findIndex(ids => ids.length === cols);
+  for (let row = widest; row >= 0; row--) {
+    alignRow(ordered[row], children, cols);
+  }
+  for (let row = widest + 1; row < rows.length; row++) {
+    alignRow(ordered[row], parents, cols);
   }
   for (const node of positions.values()) {
-    node.x = (node.x - left + 0.5) * pitch;
+    node.x = (node.x + 0.5) * pitch;
   }
-  return right - left + 1;
+  return cols;
+}
+
+function setOrder(households: Household[], size: number) {
+  let x = (1 - size) / 2;
+  for (const {members} of households) {
+    for (const node of members) {
+      node.x = x++;
+    }
+  }
+}
+
+// От самого широкого ряда выравниваем соседние поколения по их родным.
+// Сдвиги вправо от плотной расстановки не должны убывать, иначе портреты
+// наложатся. При конфликте сдвигаем соседние семьи вместе на среднее расстояние.
+function alignRow(households: Household[], relatives: Relatives, cols: number) {
+  const nodes = households.flatMap(h => h.members);
+  const space = cols - nodes.length;
+  const blocks: {start: number; shift: number; weight: number}[] = [];
+  let start = 0;
+  for (const {members} of households) {
+    const offsets = members.flatMap((n, i) => (relatives.get(n) ?? []).map(r => r.x - start - i));
+    const block = {start, shift: average(offsets, space / 2), weight: offsets.length || 1};
+    while (blocks.length && blocks.at(-1)!.shift > block.shift) {
+      const left = blocks.pop()!;
+      block.start = left.start;
+      block.shift = (left.shift * left.weight + block.shift * block.weight) / (left.weight + block.weight);
+      block.weight += left.weight;
+    }
+    blocks.push(block);
+    start += members.length;
+  }
+  for (const [i, block] of blocks.entries()) {
+    const shift = Math.min(space, Math.max(0, block.shift));
+    const end = blocks[i + 1]?.start ?? nodes.length;
+    for (let j = block.start; j < end; j++) {
+      nodes[j].x = j + shift;
+    }
+  }
 }
 
 // Супругов перемещаем вместе. Если браков два, начинаем с края цепочки,
@@ -167,31 +273,6 @@ function partnerChains(ids: string[], partners: Map<string, string[]>) {
     chains.push(members);
   }
   return chains;
-}
-
-function orderRow(ids: string[], positions: Map<string, Node>, partners: Map<string, string[]>, targets: Map<string, number>) {
-  const families = new Map<string, {members: string[]; year: number; target?: number}[]>();
-  const hasParents = (p: Person) => (p.father && positions.has(p.father)) || (p.mother && positions.has(p.mother));
-  for (const members of partnerChains(ids, partners)) {
-    const people = members.map(id => positions.get(id)!.person);
-    const lead = people.find(p => p.gender === 'male') ?? people[0];
-    if (members.length === 2 && lead === people[1]) members.reverse();
-    const year = lead.birthYear ?? Infinity;
-    const target = targets.get(lead.id) ?? members.map(id => targets.get(id)).find(x => x !== undefined);
-    const origin = hasParents(lead) ? lead : people.find(hasParents);
-    const key = origin ? [origin.father, origin.mother].join(':') : lead.id;
-    if (!families.has(key)) families.set(key, []);
-    families.get(key)!.push({members, year, target});
-  }
-
-  // Ветви выравниваем по соседнему поколению, внутри семьи сортируем по старшинству.
-  const branches = [...families.values()].map(group => {
-    const xs = group.flatMap(pair => pair.target === undefined ? [] : [pair.target]);
-    const target = xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : 0;
-    group.sort((a, b) => a.year - b.year);
-    return {target, year: group[0].year, members: group.flatMap(pair => pair.members)};
-  });
-  return branches.sort((a, b) => a.target - b.target || a.year - b.year).flatMap(branch => branch.members);
 }
 
 export type Scene = ReturnType<typeof layout>;

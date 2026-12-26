@@ -167,6 +167,69 @@ test('Супруги стоят рядом, а место пары среди б
   }
 });
 
+test('Дети двух братьев идут в порядке ветвей, даже если у младшего брата дети старше', () => {
+  const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
+  const lib = library(mergeFamilies([
+    {file: 'grandparent', value: {father: person('grandpa'), children: [person('older', 1950), person('younger', 1955)]}},
+    {file: 'left', value: {father: 'older', children: [person('unknown'), person('late', 1985)]}},
+    {file: 'right', value: {father: 'younger', children: [person('second', 1984), person('first', 1980)]}},
+    {file: 'next', value: {father: 'second', children: [person('baby')]}},
+  ]));
+  for (const focus of ['first', 'grandpa', 'older', 'baby']) {
+    const view = lib.branch(focus, 3, lib.allSurnames);
+    for (const small of [true, false]) {
+      const {nodes} = layout(view, focus, view.depth, small);
+      const order = nodes.sort((a, b) => a.row - b.row || a.x - b.x).map(n => n.key);
+      assert.deepEqual(order, ['grandpa', 'older', 'younger', 'late', 'unknown', 'first', 'second', 'baby']);
+      const x = (id: string) => nodes.find(n => n.key === id)!.x;
+      assert.equal(x('older'), (x('late') + x('unknown')) / 2);
+      assert.equal(x('younger'), (x('first') + x('second')) / 2);
+      assert.equal(x('baby'), x('second'));
+    }
+  }
+});
+
+test('Супруги из разных ветвей стоят на их границе, а дети соседних семей не пересекают их линии', () => {
+  const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
+  const lib = library(mergeFamilies([
+    {file: 'grandparents', value: {father: person('ancestor'), children: [person('a', 1910), person('b', 1920)]}},
+    {file: 'a', value: {father: 'a', children: [person('uncle', 1940)]}},
+    {file: 'b', value: {father: 'b', children: [person('mother', 1950)]}},
+    {file: 'c', value: {father: person('other'), children: [person('father', 1935)]}},
+    {file: 'cousin', value: {father: 'uncle', children: [person('cousin', 1980)]}},
+    {file: 'sons', value: {father: 'father', mother: person('wife'), children: [person('son', 1970), person('brother', 1975)]}},
+    {file: 'daughters', value: {mother: 'mother', children: [person('daughter', 1971), person('sister', 1972)]}},
+    {file: 'couple', value: {father: 'son', mother: 'daughter', children: [person('child')]}},
+  ]));
+  const view = lib.branch('son', 3, lib.allSurnames);
+  const {links, couples} = layout(view, view.focusId, view.depth, false);
+  assert.ok(couples.every(pair => pair.adjacent));
+  const lines = [
+    ...links.map(({a, child}) => ({x: a.x, child})),
+    ...couples.flatMap(({a, b, children}) => children.map(child => ({x: (a.x + b.x) / 2, child}))),
+  ];
+  for (const {x, child} of lines) {
+    for (const other of lines) {
+      if (child.row === other.child.row && x < other.x) assert.ok(child.x < other.child.x, child.key + ' / ' + other.child.key);
+    }
+  }
+});
+
+test('Если предки известны только с одной стороны, другая ветвь остаётся над своими детьми', () => {
+  const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
+  const lib = library(mergeFamilies([
+    {file: 'son', value: {father: person('dad'), mother: person('mom'), children: [person('son')]}},
+    {file: 'dad', value: {father: person('a'), mother: person('b'), children: ['dad']}},
+    {file: 'mom', value: {father: person('c'), mother: person('d'), children: ['mom']}},
+    {file: 'a', value: {father: person('first'), children: ['a']}},
+    {file: 'b', value: {father: person('second'), children: ['b']}},
+  ]));
+  const view = lib.branch('dad', 3, lib.allSurnames);
+  const {nodes} = layout(view, 'dad', view.depth, false);
+  const grandparents = nodes.filter(n => n.row === 1).sort((a, b) => a.x - b.x);
+  assert.deepEqual(grandparents.map(n => n.key), ['a', 'b', 'c', 'd']);
+});
+
 test('У общих детей одна развилка на пару, а у ребёнка с одним видимым родителем отдельная линия', () => {
   const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
   const lib = library(mergeFamilies([
