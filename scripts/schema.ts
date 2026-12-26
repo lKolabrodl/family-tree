@@ -30,6 +30,12 @@ const picture = z.union([
   photo,
   z.strictObject({ file: photo, caption: z.string().trim().min(1).max(500).optional()}),
 ]);
+const award = z.strictObject({
+  name: z.string().trim().min(1).describe('Название награды'),
+  reason: z.string().trim().min(1).optional().describe('За что вручена награда. Текст подсказки.'),
+  date: z.union([date, year]).optional().describe('Дата награждения в формате ДД.ММ.ГГГГ или год числом'),
+  icon: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[sS][vV][gG]$/u).optional().describe('Имя SVG-файла в общей папке awards'),
+});
 const person = z.strictObject({
   id: id.describe('Уникальный id человека. В других семьях укажи только эту строку.'),
   firstName: name.describe('Имя'),
@@ -42,6 +48,7 @@ const person = z.strictObject({
   birthYear: year.optional().describe('Год рождения, если полная дата неизвестна'),
   deathYear: year.optional().describe('Год смерти, если полная дата неизвестна'),
   description: z.string().trim().min(1).optional().describe('Описание. Можно использовать Markdown.'),
+  awards: z.array(award).optional().describe('Награды в порядке отображения в карточке.'),
   descriptionFile: z
     .string()
     .max(200)

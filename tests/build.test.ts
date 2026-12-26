@@ -19,6 +19,62 @@ async function fixture(t: TestContext) {
   return {dir, build, get, tree};
 }
 
+test('Карточка получает награды из списка в истории, без ссылок и других разделов', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const description = 'Биография\r\n### Награды\r\n\r\n- Медаль «За отвагу» · 01.05.1945\r\n- Орден\r\n- [Архив](file)\r\n### Источники\r\n- Документ';
+  await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'p', firstName: 'Иван', description}]}));
+  await build();
+  const person = (await tree()).people.p;
+  const detail = JSON.parse((await get(person.detail)).toString());
+  assert.deepEqual(detail.awards, [
+    {name: 'Медаль «За отвагу»', date: '01.05.1945', icon: '/assets/awards/courage.svg', hint: 'За отвагу'},
+    {name: 'Орден'},
+  ]);
+  assert.equal(detail.story, description);
+  assert.equal(person.awards, undefined);
+});
+
+test('Анкета имеет приоритет над историей, а степени ордена получают разные значки', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const description = '### Награды\n- Медаль Ушакова';
+  const awards = [
+    {name: 'Орден Отечественной войны II степени', reason: 'Личная запись'},
+    {name: 'Орден Отечественной войны I степени'},
+    {name: 'Орден Отечественной войны'},
+  ];
+  await writeFile(join(dir, 'home.json'), JSON.stringify({children: [
+    {id: 'p', firstName: 'Иван', description, awards},
+    {id: 'q', firstName: 'Анна', description, awards: []},
+  ]}));
+  await build();
+  const {people} = await tree();
+  const detail = JSON.parse((await get(people.p.detail)).toString());
+  assert.deepEqual(detail.awards[0], {...awards[0], icon: '/assets/awards/war-2.svg'});
+  assert.equal(detail.awards[1].icon, '/assets/awards/war-1.svg');
+  assert.deepEqual(detail.awards[2], awards[2]);
+  assert.equal(detail.awards.length, 3);
+  assert.equal(JSON.parse((await get(people.q.detail)).toString()).awards, undefined);
+});
+
+test('Награды работают без фото и истории, значок SVG берётся только из папки awards', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const save = (icon: string) => writeFile(join(dir, 'home.json'), JSON.stringify({
+    children: [{id: 'a', firstName: 'Анна', awards: [{name: 'Диплом', reason: 'За вклад в краеведение', date: 2011, icon}]}],
+  }));
+  await save('../other.svg');
+  await assert.rejects(build());
+  await save('Знак.svg');
+  await assert.rejects(build(), /a:/);
+  await mkdir(join(dir, 'awards'));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle r="8" cx="16" cy="16"/></svg>';
+  await writeFile(join(dir, 'awards', 'Знак.svg'), svg);
+  await build();
+  const detail = JSON.parse((await get((await tree()).people.a.detail)).toString());
+  assert.deepEqual(detail.awards, [{name: 'Диплом', date: 2011, reason: 'За вклад в краеведение', icon: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')}]);
+  assert.deepEqual(detail.photos, []);
+  await assert.rejects(get('/awards/Знак.svg'), {code: 'ENOENT'});
+});
+
 test('Дерево и фото работают без исходников', async t => {
   const {dir, build, get, tree} = await fixture(t);
   await mkdir(join(dir, 'photos'));

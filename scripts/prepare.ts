@@ -2,7 +2,8 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join} from 'node:path';
 import {album, mediaPath, readTree, type source} from './data.ts';
 import {digest, imageBuilder} from './images.ts';
-import type {Person, Picture, Tree} from '../src/tree.ts';
+import {prepareAwards, storyAwards} from './awards.ts';
+import type {Award, Person, Picture, Tree} from '../src/tree.ts';
 import {surnameNumbers} from '../src/surnames.ts';
 
 // Build beside the current output. A failed import must leave the previous site usable.
@@ -73,12 +74,15 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         const avatar = p.avatar ?? p.photo;
         const photos: Picture[] = [];
         let story = p.description;
+        let awards: Award[] | undefined;
         try {
           if (p.descriptionFile) {
             const path = await mediaPath(storage.dir, 'stories', p.descriptionFile, p.folder);
             const markdown = (await readFile(path, 'utf8')).replace(/^\uFEFF/, '');
             story = [story, markdown].filter(Boolean).join('\n\n');
           }
+          const entries = p.awards ?? storyAwards(story ?? '');
+          if (entries.length) awards = await prepareAwards(storage.dir, entries);
           for (const item of album(p)) {
             const path = await mediaPath(storage.dir, 'photos', item.file, p.folder);
             const urls = await image(path, true);
@@ -92,8 +96,8 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         } catch (e) {
           throw new Error(id + ': ' + (e as Error).message);
         }
-        if (story || photos.length) {
-          const json = JSON.stringify({story, photos});
+        if (story || photos.length || awards) {
+          const json = JSON.stringify({story, photos, awards});
           const file = digest(json) + '.json';
           await writeFile(join(output, 'profiles', file), json);
           person.detail = '/archive/profiles/' + file;

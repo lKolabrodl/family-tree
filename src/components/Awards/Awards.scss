@@ -1,0 +1,79 @@
+.award-icon {
+  display: block;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #f3efe3;
+  box-shadow: inset 0 0 0 1px #e4dcc7;
+  color: #947044;
+}
+.award-badges {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin: 8px 0 -7px;
+
+  button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  button:is(:hover, :focus-visible, [aria-describedby]) .award-icon {
+    outline: 1.5px solid var(--green);
+    outline-offset: 2px;
+  }
+  [role='tooltip'] {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    transform: translate(-50%, calc(-50% - 27px));
+    width: max-content;
+    max-width: min(100%, 300px);
+    padding: 8px 12px;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: none;
+    box-shadow: 0 3px 12px #20352c22;
+    &.below { transform: translate(-50%, calc(50% + 27px)); }
+  }
+}
+.compact-profile .award-badges {
+  grid-column: 1 / -1;
+  width: calc(100% + 34px);
+  justify-content: flex-start;
+  margin-top: 5px;
+}
+.award-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+  }
+  li + li { border-top: 1px solid var(--line); }
+  .award-icon { width: 50px; height: 50px; }
+  strong { font-weight: 550; }
+  small { display: block; margin-top: 3px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  p { margin-top: 5px; font-size: 14px; }
+}
+.award-sources {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}

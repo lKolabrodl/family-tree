@@ -83,6 +83,49 @@
               "type": "string",
               "minLength": 1
             },
+            "awards": {
+              "description": "Награды в порядке отображения в карточке.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Название награды"
+                  },
+                  "reason": {
+                    "description": "За что вручена награда. Текст подсказки.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {
+                    "description": "Дата награждения в формате ДД.ММ.ГГГГ или год числом",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9999
+                      }
+                    ]
+                  },
+                  "icon": {
+                    "description": "Имя SVG-файла в общей папке awards",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
             "descriptionFile": {
               "description": "Файл в папке stories, например anna.md",
               "type": "string",
@@ -222,6 +265,49 @@
               "description": "Описание. Можно использовать Markdown.",
               "type": "string",
               "minLength": 1
+            },
+            "awards": {
+              "description": "Награды в порядке отображения в карточке.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Название награды"
+                  },
+                  "reason": {
+                    "description": "За что вручена награда. Текст подсказки.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {
+                    "description": "Дата награждения в формате ДД.ММ.ГГГГ или год числом",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9999
+                      }
+                    ]
+                  },
+                  "icon": {
+                    "description": "Имя SVG-файла в общей папке awards",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
             },
             "descriptionFile": {
               "description": "Файл в папке stories, например anna.md",
@@ -364,6 +450,49 @@
                 "description": "Описание. Можно использовать Markdown.",
                 "type": "string",
                 "minLength": 1
+              },
+              "awards": {
+                "description": "Награды в порядке отображения в карточке.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Название награды"
+                    },
+                    "reason": {
+                      "description": "За что вручена награда. Текст подсказки.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "date": {
+                      "description": "Дата награждения в формате ДД.ММ.ГГГГ или год числом",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[012])\\.(?!0000)\\d{4}$"
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9999
+                        }
+                      ]
+                    },
+                    "icon": {
+                      "description": "Имя SVG-файла в общей папке awards",
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "descriptionFile": {
                 "description": "Файл в папке stories, например anna.md",

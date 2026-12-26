@@ -62,6 +62,14 @@ async function run() {
     const files = new Set(album(p).map(item => item.file));
     const avatar = p.avatar ?? p.photo;
     if (avatar) files.add(avatar);
+    for (const {icon} of p.awards ?? []) {
+      if (!icon) continue;
+      try {
+        await mediaPath(storage.dir, 'awards', icon);
+      } catch {
+        missing.push(p.id + ': проверь файл ' + join('awards', icon));
+      }
+    }
     for (const file of files) {
       try {
         await mediaPath(storage.dir, 'photos', file, p.folder);

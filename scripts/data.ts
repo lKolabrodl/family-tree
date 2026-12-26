@@ -155,7 +155,7 @@ export async function readTree({dir, demo}: ReturnType<typeof source>): Promise<
   return mergeFamilies(files, demo);
 }
 
-export async function mediaPath(dir: string, folder: 'photos' | 'stories', name: string, familyDir = '') {
+export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awards', name: string, familyDir = '') {
   const root = join(await realpath(dir), familyDir, folder);
   const real = await realpath(join(root, name));
   if (dirname(real) !== root || basename(real) !== name || !(await stat(real)).isFile()) {

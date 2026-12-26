@@ -6,6 +6,7 @@ import type {Library} from '../../library';
 import {Row} from '../Row/Row';
 import {Portrait} from '../Portrait/Portrait';
 import {Album} from '../Album/Album';
+import {AwardBadges, AwardList} from '../Awards/Awards';
 import {Lightbox} from '../Lightbox/Lightbox';
 import './Card.scss';
 
@@ -23,6 +24,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
   const [error, fail] = useState<string>('');
   const [tab, view] = useState<string>('Родные');
   const detail = {...archive.profile(p.id), ...extra};
+  const awards = detail.awards ?? [];
   const dates = lifeDates(p);
 
   const _enlarge = (i: number): void => {
@@ -43,6 +45,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
   const tabs = ['Родные'];
   if (detail.story) tabs.push('История');
   if (detail.photos.length) tabs.push('Фото');
+  if (awards.length) tabs.push('Награды');
   const groups: [string, Person[]][] = [
     ['Родители', detail.parents],
     ['Братья и сёстры', detail.siblings],
@@ -57,13 +60,14 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
         <h2 id="modal-title">{fullName(p)}</h2>
         {tab !== 'Фото' && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
         {dates && <p className="profile-dates">{dates}</p>}
+        {awards.length > 0 && <AwardBadges awards={awards} />}
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
       </div>
       {error && (
         <p role="alert" className="not-found">{error}</p>
       )}
       {p.detail && !extra && !error && (
-        <p className="not-found" role="status">Загружаем историю и фото…</p>
+        <p className="not-found" role="status">Загружаем данные карточки…</p>
       )}
       {tabs.length > 1 && (
         <div className="tabs" role="group" aria-label="Разделы карточки">
@@ -71,6 +75,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
             <button key={name} aria-label={name} onClick={() => view(name)} aria-pressed={tab === name}>
               {name}
               {name === 'Фото' && <small>{detail.photos.length}</small>}
+              {name === 'Награды' && <small>{awards.length}</small>}
             </button>
           ))}
         </div>
@@ -95,6 +100,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
         <Suspense fallback={<p role="status">Загружаем историю…</p>}><Story profile={detail} enlarge={_enlarge} /></Suspense>
       )}
       {tab === 'Фото' && <Album profile={detail} index={index} select={select} enlarge={_enlarge} />}
+      {tab === 'Награды' && <AwardList awards={awards} />}
       {expanded && <Lightbox profile={detail} index={index} select={select} close={() => expand(false)} />}
     </>
   );
