@@ -14,10 +14,11 @@ interface IViewportProps {
   readonly id: string;
   readonly depth: number;
   readonly open: (p: Person) => void;
+  readonly showReset: boolean; // *Открытая ветвь или фильтр отличаются от начального вида.*
   readonly reset: () => void;
 }
 
-export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, reset}) => {
+export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showReset, reset}) => {
   const [size, resize] = useState<{w: number; h: number}>({w: window.innerWidth, h: window.innerHeight - 155});
   const [view, set] = useState<Camera>(home);
   const [dragging, drag] = useState<boolean>(false);
@@ -159,7 +160,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, reset
           </div>
         )}
       </div>
-      <ZoomControls showReset={id !== tree.rootId} reset={reset} zoom={_zoom} scale={view.k} fit={() => set(home)} />
+      <ZoomControls showReset={showReset} reset={reset} zoom={_zoom} scale={view.k} fit={() => set(home)} />
     </main>
   );
 };

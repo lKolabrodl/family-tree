@@ -4,7 +4,7 @@ import './ZoomControls.scss';
 
 interface IZoomControlsProps {
   readonly showReset: boolean;
-  readonly reset: () => void; // *Возвращает к исходному человеку.*
+  readonly reset: () => void; // *Восстанавливает начальное дерево и выбор фамилий.*
   readonly zoom: (factor: number) => void;
   readonly scale: number;
   readonly fit: () => void; // *Возвращает всё дерево в видимую область.*

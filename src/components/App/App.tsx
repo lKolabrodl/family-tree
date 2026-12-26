@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {get, type Transfer} from '../../load';
 import {library, type Library} from '../../library';
+import {initialSelection, isStartView, treeUrl} from '../../navigation';
 import type {Tree, Person} from '../../tree';
 import {Dialog} from '../Dialog/Dialog';
 import {Card} from '../Card/Card';
@@ -52,7 +53,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     const _nav = () => {
       const next = new URL(location.href);
-      if (archive && next.hash !== url.hash) setSelected(initialSelection(archive, next));
+      if (archive && (next.hash !== url.hash || next.searchParams.get('depth') !== url.searchParams.get('depth'))) {
+        setSelected(initialSelection(archive, next));
+      }
       setUrl(next);
       show(null);
     };
@@ -70,7 +73,7 @@ export const App: React.FC = () => {
       window.removeEventListener('popstate', _nav);
       window.removeEventListener('keydown', _key);
     };
-  }, [archive, panel, url.hash]);
+  }, [archive, panel, url]);
   if (error)
     return (
       <div className="notice" role="alert">
@@ -102,14 +105,12 @@ export const App: React.FC = () => {
     setUrl(next);
   };
 
-  const _choose = (id: string): void => {
-    const next = new URL(location.href);
-    next.searchParams.delete('card');
-    next.hash = id;
+  const _choose = (personId?: string): void => {
+    const next = treeUrl(new URL(location.href), personId);
     if (card) history.replaceState(null, '', next);
     else if (next.href !== location.href) history.pushState(null, '', next);
     setUrl(next);
-    setSelected(new Set());
+    setSelected(initialSelection(archive, next));
     show(null);
   };
 
@@ -157,7 +158,15 @@ export const App: React.FC = () => {
           </button>
         </div>
       )}
-      <Viewport key={[id, depth, ...selected].join(':')} tree={tree} id={id} depth={depth} open={_openCard} reset={() => _choose(tree.rootId)} />
+      <Viewport
+        key={[id, depth, ...selected].join(':')}
+        tree={tree}
+        id={id}
+        depth={depth}
+        open={_openCard}
+        showReset={!isStartView(archive, url, selected)}
+        reset={() => _choose()}
+      />
       {panel && (
         <Dialog key={typeof panel === 'string' ? panel : panel.id} close={_close}>
           {panel === 'about' ? (
@@ -174,8 +183,3 @@ export const App: React.FC = () => {
     </>
   );
 };
-
-function initialSelection(archive: Library, url: URL): ReadonlySet<number> {
-  if (url.hash || url.searchParams.has('depth') || url.searchParams.has('card')) return new Set();
-  return archive.defaultSurnames;
-}
