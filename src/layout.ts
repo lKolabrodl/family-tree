@@ -6,7 +6,8 @@ type Branch = 'father' | 'mother' | 'root' | 'relative';
 export type Point = {x: number; y: number};
 export type Node = Point & {person: Person; branch: Branch; key: string; row: number; hue?: number};
 export type Link = {a: Node; b?: Node; child: Node};
-export type Couple = {a: Node; b: Node; children: Node[]; adjacent: boolean};
+type Pair = {a: Node; b: Node; children: Node[]};
+export type Couple = Pair & {adjacent: boolean};
 export type Heading = {text: string; branch: Branch; x: number; width: number};
 
 export {generations} from './tree.ts';
@@ -22,7 +23,7 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
   const nodes: Node[] = [],
     links: Link[] = [],
     headings: Heading[] = [];
-  const pairs = new Map<string, Couple>();
+  const couples: Couple[] = [];
   const pitch = small ? (tree.rows ? 128 : 106) : 272;
   const gap = tree.rows ? (small ? 193 : 233) : (small ? 174 : 205);
   const radius = small ? 32 : 49;
@@ -70,14 +71,19 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
         nodes.push(node);
       }
     }
-    cols = placeRows(tree.rows, positions, positions.get(id)?.row ?? 0, pitch);
+    const pairs = new Map<string, Pair>();
+    const partnersById = new Map<string, string[]>();
     function pair(left: Node, right: Node) {
-      const [a, b] = left.x < right.x ? [left, right] : [right, left];
+      const [a, b] = left.key < right.key ? [left, right] : [right, left];
       const key = a.key + ':' + b.key;
       const existing = pairs.get(key);
       if (existing) return existing;
-      const couple: Couple = {a, b, children: [], adjacent: b.x - a.x <= pitch + 1};
+      const couple: Pair = {a, b, children: []};
       pairs.set(key, couple);
+      for (const [person, partner] of [[a, b], [b, a]]) {
+        if (!partnersById.has(person.key)) partnersById.set(person.key, []);
+        partnersById.get(person.key)!.push(partner.key);
+      }
       return couple;
     }
     for (const child of nodes) {
@@ -93,17 +99,21 @@ export function layout(tree: Tree & {selected?: ReadonlySet<number>; rows?: stri
       }
       for (const key of partners ?? []) {
         const partner = positions.get(key);
-        if (partner && partner.row === child.row && partner.x > child.x) pair(child, partner);
+        if (partner && partner.row === child.row && partner !== child) pair(child, partner);
       }
     }
+    cols = placeRows(tree.rows, positions, partnersById, positions.get(id)?.row ?? 0, pitch);
+    for (const {a, b, children} of pairs.values()) {
+      const [left, right] = a.x < b.x ? [a, b] : [b, a];
+      couples.push({a: left, b: right, children, adjacent: right.x - left.x <= pitch + 1});
+    }
   } else add(root, depth - 1, 'root', 'r');
-  const couples = [...pairs.values()];
   return {nodes, links, couples, headings, width: cols * pitch, radius, height, pitch, small, filtered: !!tree.selected, focusId: id};
 }
 
 // Начинаем с поколения выбранного человека. Соседние поколения выравниваем
 // по родителям или детям, оставляя не меньше одного места на каждый портрет.
-function placeRows(rows: string[][], positions: Map<string, Node>, start: number, pitch: number) {
+function placeRows(rows: string[][], positions: Map<string, Node>, partners: Map<string, string[]>, start: number, pitch: number) {
   let left = 0, right = 0;
   const place = (row: number) => {
     const ids = rows[row];
@@ -118,9 +128,8 @@ function placeRows(rows: string[][], positions: Map<string, Node>, start: number
       }
       if (xs.length) targets.set(id, xs.reduce((sum, x) => sum + x, 0) / xs.length);
     }
-    const target = (id: string) => targets.get(id) ?? 0;
-    const order = [...ids].sort((a, b) => target(a) - target(b));
-    const center = order.reduce((sum, id) => sum + target(id), 0) / order.length;
+    const order = orderRow(ids, positions, partners, targets);
+    const center = order.reduce((sum, id) => sum + (targets.get(id) ?? 0), 0) / order.length;
     const first = center - (order.length - 1) / 2;
     for (const [i, id] of order.entries()) {
       positions.get(id)!.x = first + i;
@@ -138,6 +147,51 @@ function placeRows(rows: string[][], positions: Map<string, Node>, start: number
     node.x = (node.x - left + 0.5) * pitch;
   }
   return right - left + 1;
+}
+
+// Супругов перемещаем вместе. Если браков два, начинаем с края цепочки,
+// чтобы общий супруг оказался посередине.
+function partnerChains(ids: string[], partners: Map<string, string[]>) {
+  const degree = (id: string) => partners.get(id)?.length ?? 0;
+  const used = new Set<string>();
+  const chains: string[][] = [];
+  for (const start of [...ids.filter(id => degree(id) <= 1), ...ids]) {
+    if (used.has(start)) continue;
+    const members: string[] = [];
+    let current: string | undefined = start;
+    while (current !== undefined) {
+      used.add(current);
+      members.push(current);
+      current = partners.get(current)?.find(id => !used.has(id));
+    }
+    chains.push(members);
+  }
+  return chains;
+}
+
+function orderRow(ids: string[], positions: Map<string, Node>, partners: Map<string, string[]>, targets: Map<string, number>) {
+  const families = new Map<string, {members: string[]; year: number; target?: number}[]>();
+  const hasParents = (p: Person) => (p.father && positions.has(p.father)) || (p.mother && positions.has(p.mother));
+  for (const members of partnerChains(ids, partners)) {
+    const people = members.map(id => positions.get(id)!.person);
+    const lead = people.find(p => p.gender === 'male') ?? people[0];
+    if (members.length === 2 && lead === people[1]) members.reverse();
+    const year = lead.birthYear ?? Infinity;
+    const target = targets.get(lead.id) ?? members.map(id => targets.get(id)).find(x => x !== undefined);
+    const origin = hasParents(lead) ? lead : people.find(hasParents);
+    const key = origin ? [origin.father, origin.mother].join(':') : lead.id;
+    if (!families.has(key)) families.set(key, []);
+    families.get(key)!.push({members, year, target});
+  }
+
+  // Ветви выравниваем по соседнему поколению, внутри семьи сортируем по старшинству.
+  const branches = [...families.values()].map(group => {
+    const xs = group.flatMap(pair => pair.target === undefined ? [] : [pair.target]);
+    const target = xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : 0;
+    group.sort((a, b) => a.year - b.year);
+    return {target, year: group[0].year, members: group.flatMap(pair => pair.members)};
+  });
+  return branches.sort((a, b) => a.target - b.target || a.year - b.year).flatMap(branch => branch.members);
 }
 
 export type Scene = ReturnType<typeof layout>;

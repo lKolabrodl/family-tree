@@ -148,6 +148,25 @@ test('От выбранного человека видны и родители,
   assert.deepEqual(Object.keys(lib.branch('', 2, new Set()).people), ['dad', 'grandpa']);
 });
 
+test('Супруги стоят рядом, а место пары среди братьев определяется годом рождения мужа', () => {
+  const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
+  const lib = library(mergeFamilies([
+    {file: 'parents', value: {father: person('parent'), children: [person('younger', 1912), person('middle', 1907), person('older', 1899)]}},
+    {file: 'first', value: {father: 'older', mother: person('wife')}},
+    {file: 'second', value: {father: 'middle', mother: person('spouse', 1895), children: [person('child', 1937)]}},
+  ], false, 'child'));
+  for (const focus of ['child', 'parent', 'wife']) {
+    const view = lib.branch(focus, 3, lib.allSurnames);
+    for (const small of [true, false]) {
+      const scene = layout(view, view.focusId, view.depth, small);
+      const row = scene.nodes.filter(n => n.row === 1).sort((a, b) => a.x - b.x);
+      assert.deepEqual(row.map(n => n.key), ['older', 'wife', 'middle', 'spouse', 'younger']);
+      assert.equal(scene.couples.length, 2);
+      assert.ok(scene.couples.every(pair => pair.adjacent && pair.b.x - pair.a.x === scene.pitch));
+    }
+  }
+});
+
 test('У общих детей одна развилка на пару, а у ребёнка с одним видимым родителем отдельная линия', () => {
   const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
   const lib = library(mergeFamilies([
@@ -160,6 +179,8 @@ test('У общих детей одна развилка на пару, а у р
     const scene = layout(view, view.focusId, view.depth, small);
     assert.deepEqual(scene.links.map(({a, child}) => [a.key, child.key]), [['son', 'grandchild']]);
     assert.equal(scene.couples.length, 2);
+    assert.ok(scene.couples.every(pair => pair.adjacent));
+    assert.equal(new Set(scene.nodes.map(node => node.key)).size, scene.nodes.length);
     const families = scene.couples.map(({a, b, children}) => [[a.key, b.key].sort(), children.map(n => n.key).sort()]);
     assert.deepEqual(new Set(families), new Set([
       [['dad', 'mom'], ['daughter', 'son']],
