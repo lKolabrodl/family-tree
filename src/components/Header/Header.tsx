@@ -32,9 +32,7 @@ export const Header: React.FC<IHeaderProps> = props => {
             <Info aria-hidden="true" />
           </button>
         )}
-        {demo && (
-          <span className="sample" title="Вымышленная семья">Пример</span>
-        )}
+        {demo && <span className="sample" title="Вымышленная семья">Пример</span>}
       </div>
       <div className="tools">
         <button className="find" aria-label="Найти человека" onClick={onSearch}>
