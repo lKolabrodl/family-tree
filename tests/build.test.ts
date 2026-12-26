@@ -61,6 +61,30 @@ test('Анкета имеет приоритет над историей, а с�
   assert.equal(JSON.parse((await get(people.q.detail)).toString()).awards, undefined);
 });
 
+test('Значки императорских наград учитывают степень, надпись и наличие мечей', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const cases: [string, string?][] = [
+    ['Орден Святого Георгия 4-й степени', 'george-4'],
+    ['Орден Святой Анны 4-й степени с надписью «За храбрость»', 'anna-4'],
+    ['Георгиевское оружие', 'george-weapon'],
+    ['Орден Святого Станислава 2-й степени с мечами', 'stanislav-2-swords'],
+    ['Орден Святого Георгия IV степени', 'george-4'],
+    ['Орден Святого Станислава II степени с мечами', 'stanislav-2-swords'],
+    ['Георгиевский крест 4-й степени'],
+    ['Орден Святого Георгия III степени'],
+    ['Орден Святой Анны IV степени'],
+    ['Орден Святого Станислава II степени'],
+  ];
+  const awards = cases.map(([name]) => ({name, reason: 'Личная запись', link: 'https://example.org/archive'}));
+  await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'p', firstName: 'Иван', awards}]}));
+  await build();
+  const detail = JSON.parse((await get((await tree()).people.p.detail)).toString());
+  for (const [i, award] of awards.entries()) {
+    const icon = cases[i][1];
+    assert.deepEqual(detail.awards[i], icon ? {...award, icon: '/assets/awards/' + icon + '.svg'} : award);
+  }
+});
+
 test('Награды работают без фото и истории, значок SVG берётся только из папки awards', async t => {
   const {dir, build, get, tree} = await fixture(t);
   const save = (icon: string) => writeFile(join(dir, 'home.json'), JSON.stringify({
