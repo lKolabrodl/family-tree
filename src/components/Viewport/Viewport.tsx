@@ -156,7 +156,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
               } as React.CSSProperties
             }
           >
-            <Chart scene={scene} open={open} />
+            <Chart scene={scene} scale={scale} open={open} />
           </div>
         )}
       </div>

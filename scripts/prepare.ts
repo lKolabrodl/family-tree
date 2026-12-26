@@ -83,6 +83,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
           }
           const entries = p.awards ?? storyAwards(story ?? '');
           if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image);
+          if (awards?.length) person.awardCount = awards.length;
           for (const item of album(p)) {
             const path = await mediaPath(storage.dir, 'photos', item.file, p.folder);
             const urls = await image(path, 'large');

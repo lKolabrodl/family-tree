@@ -31,6 +31,7 @@ test('Карточка получает награды из списка в ис
     {name: 'Орден'},
   ]);
   assert.equal(detail.story, description);
+  assert.equal(person.awardCount, 2);
   assert.equal(person.awards, undefined);
 });
 
@@ -45,6 +46,7 @@ test('Анкета имеет приоритет над историей, а с�
   await writeFile(join(dir, 'home.json'), JSON.stringify({children: [
     {id: 'p', firstName: 'Иван', description, awards},
     {id: 'q', firstName: 'Анна', description, awards: []},
+    {id: 'r', firstName: 'Пётр'},
   ]}));
   await build();
   const {people} = await tree();
@@ -53,6 +55,9 @@ test('Анкета имеет приоритет над историей, а с�
   assert.equal(detail.awards[1].icon, '/assets/awards/war-1.svg');
   assert.deepEqual(detail.awards[2], awards[2]);
   assert.equal(detail.awards.length, 3);
+  assert.equal(people.p.awardCount, 3);
+  assert.equal('awardCount' in people.q, false);
+  assert.equal('awardCount' in people.r, false);
   assert.equal(JSON.parse((await get(people.q.detail)).toString()).awards, undefined);
 });
 

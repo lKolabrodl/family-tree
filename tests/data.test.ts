@@ -9,7 +9,7 @@ import {jsonSchema} from '../scripts/schema.ts';
 import {generations, layout} from '../src/layout.ts';
 import {library} from '../src/library.ts';
 import {surnameKey, surnameNumbers} from '../src/surnames.ts';
-import {lifeDates, years} from '../src/tree.ts';
+import {lifeDates, treeLabel, years} from '../src/tree.ts';
 
 const a = {id: 'a', firstName: 'Ира'};
 const b = {id: 'b', firstName: 'Борис'};
@@ -23,6 +23,15 @@ test('Порядок файлов не влияет на ссылки. Отче�
   assert.deepEqual(tree.people.c, {...c, father: 'b', mother: 'a', children: [], partners: []});
   assert.equal(tree.rootId, 'c');
   assert.deepEqual(tree, merge(f2, f1));
+});
+
+test('Подсказка на дереве показывает количество наград только для награждённых', () => {
+  const person = {...b, birthYear: 1925};
+  assert.equal(treeLabel(a), 'Ира');
+  assert.equal(treeLabel(person), 'Борис 1925');
+  assert.equal(treeLabel({...person, awardCount: 1}), 'Борис 1925 · 1 награда');
+  assert.equal(treeLabel({...person, awardCount: 4}), 'Борис 1925 · 4 награды');
+  assert.equal(treeLabel({...person, awardCount: 11}), 'Борис 1925 · 11 наград');
 });
 
 test('Полные даты дают годы для дерева и поиска, можно указать только одну из них', () => {

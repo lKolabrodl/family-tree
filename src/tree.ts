@@ -15,6 +15,7 @@ export type Person = {
   surnameIndex?: number;
   children?: string[];
   partners?: string[];
+  awardCount?: number;
   detail?: string;
 };
 
@@ -71,6 +72,16 @@ export const shortName = (p: Person) => [p.firstName, p.lastName].filter(Boolean
 export function years(p: Person) {
   if (p.deathYear) return (p.birthYear ?? '?') + ' – ' + p.deathYear;
   return p.birthYear ? String(p.birthYear) : '';
+}
+
+const awardPlural = new Intl.PluralRules('ru');
+
+export function treeLabel(p: Person): string {
+  const label = [fullName(p), years(p)].filter(Boolean).join(' ');
+  if (!p.awardCount) return label;
+  const form = awardPlural.select(p.awardCount);
+  const noun = form === 'one' ? 'награда' : form === 'few' ? 'награды' : 'наград';
+  return label + ' · ' + p.awardCount + ' ' + noun;
 }
 
 const ageFormat = new Intl.NumberFormat('ru', {style: 'unit', unit: 'year', unitDisplay: 'long'});

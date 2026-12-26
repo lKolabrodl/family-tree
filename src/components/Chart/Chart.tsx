@@ -1,6 +1,7 @@
 import React, {memo} from 'react';
-import {fullName, shortName, years, type Person} from '../../tree';
+import {fullName, shortName, treeLabel, years, type Person} from '../../tree';
 import {familyStyle, type Node, type Scene} from '../../layout';
+import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
 import {Wreath} from '../Wreath/Wreath';
 import {Connection, CoupleConnection, labelEnd} from '../Connection/Connection';
@@ -8,10 +9,11 @@ import './Chart.scss';
 
 interface IChartProps {
   readonly scene: Scene;
+  readonly scale: number;
   readonly open: (p: Person) => void;
 }
 
-export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) => {
+export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, open}) => {
   const {small, width, height, radius} = scene;
   const _project = (node: Node) => ({cx: node.x, cy: node.y, r: radius, end: labelEnd(node, small)});
 
@@ -34,6 +36,7 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) =>
       {scene.nodes.map(({x, y, person: p, branch, key, hue}) => {
         const main = branch === 'root';
         const r = radius + (main ? 9 : 0);
+        const title = treeLabel(p);
         const lineWidth = small && !main ? scene.pitch - 7 : main ? Math.max(225, scene.pitch + 46) : scene.pitch - 25;
         return (
           <button
@@ -42,12 +45,15 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, open}) =>
             className={'person ' + branch}
             data-focus={p.id === scene.focusId}
             style={{...familyStyle(hue), left: x, top: y - r, width: lineWidth}}
-            aria-label={fullName(p) + ' ' + years(p)}
-            title={fullName(p)}
+            aria-label={title}
+            title={p.awardCount ? title : fullName(p)}
             onClick={() => open(p)}
           >
             {main && <Wreath />}
-            <span className="frame" style={{width: 2 * r, height: 2 * r}}><Portrait person={p} /></span>
+            <span className="frame" style={{width: 2 * r, height: 2 * r}}>
+              <Portrait person={p} />
+              {!!p.awardCount && <AwardMark radius={r * scale} />}
+            </span>
             <span className="person-name">
               {small && !main ? (
                 <>

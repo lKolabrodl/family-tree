@@ -1,6 +1,7 @@
 import React, {useMemo} from 'react';
-import {fullName, shortName, years, type Person} from '../../tree';
+import {shortName, treeLabel, years, type Person} from '../../tree';
 import {familyStyle, type Scene} from '../../layout';
+import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
 import {CoupleConnection, curve, type Projection} from '../Connection/Connection';
 import './Overview.scss';
@@ -40,7 +41,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
     const name = shortName(p);
     const text = label ? (slot >= name.length * 8.6 + 12 ? name : p.firstName) : '';
     const size = Math.min(17, row * 0.19, slot / (text.length * 0.63 + 1));
-    const title = fullName(p) + ' ' + years(p);
+    const title = treeLabel(p);
     labels.push(
       <g
         key={key}
@@ -67,6 +68,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
           <text className="lifespan" y={r + 34} fontSize={12} fill="var(--dim)">{dates}</text>
         )}
         <circle className="hit" r={Math.max(r, Math.min(14, slot / 2))} fill="transparent" />
+        {!!p.awardCount && <AwardMark radius={r} />}
       </g>,
     );
   }
