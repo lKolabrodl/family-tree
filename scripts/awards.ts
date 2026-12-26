@@ -1,6 +1,8 @@
 import {readFile} from 'node:fs/promises';
 import sharp from 'sharp';
-import {mediaPath} from './data.ts';
+import {mediaPath, pictures} from './data.ts';
+import type {AwardEntry} from './schema.ts';
+import type {imageBuilder} from './images.ts';
 import type {Award} from '../src/tree.ts';
 
 // Общее назначение награды не подменяет личную запись из наградного листа.
@@ -32,11 +34,11 @@ function identify(award: Award): Award {
 
 // Берём только обычный список сразу под заголовком. Оставляем фотографии,
 // ссылки на документы и остальной текст в исходной истории.
-export function storyAwards(story: string): Award[] {
+export function storyAwards(story: string): AwardEntry[] {
   const lines = story.split(/\r?\n/);
   const heading = lines.findIndex(line => /^#{1,6}\s+Награды\s*$/iu.test(line));
   if (heading < 0) return [];
-  const awards: Award[] = [];
+  const awards: AwardEntry[] = [];
   for (const line of lines.slice(heading + 1)) {
     if (!line.trim()) continue;
     const item = /^[-*+]\s+(.+)$/.exec(line.trim());
@@ -47,9 +49,17 @@ export function storyAwards(story: string): Award[] {
   return awards;
 }
 
-export async function prepareAwards(dir: string, awards: Award[]): Promise<Award[]> {
+export async function prepareAwards(dir: string, folder: string | undefined, awards: AwardEntry[], image: ReturnType<typeof imageBuilder>): Promise<Award[]> {
   const result: Award[] = [];
-  for (const award of awards) {
+  for (const {document, ...entry} of awards) {
+    const award: Award = entry;
+    if (document) {
+      award.documents = [];
+      for (const page of pictures(document)) {
+        const path = await mediaPath(dir, 'photos', page.file, folder);
+        award.documents.push({...page, ...await image(path, 'document')});
+      }
+    }
     if (!award.icon) {
       result.push(identify(award));
       continue;

@@ -82,16 +82,16 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
             story = [story, markdown].filter(Boolean).join('\n\n');
           }
           const entries = p.awards ?? storyAwards(story ?? '');
-          if (entries.length) awards = await prepareAwards(storage.dir, entries);
+          if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image);
           for (const item of album(p)) {
             const path = await mediaPath(storage.dir, 'photos', item.file, p.folder);
-            const urls = await image(path, true);
+            const urls = await image(path, 'large');
             if (item.file === avatar) person.avatar = urls.thumbnail;
             photos.push({...item, ...urls});
           }
           if (avatar && !person.avatar) {
             const path = await mediaPath(storage.dir, 'photos', avatar, p.folder);
-            person.avatar = (await image(path, false)).thumbnail;
+            person.avatar = (await image(path, 'thumb')).thumbnail;
           }
         } catch (e) {
           throw new Error(id + ': ' + (e as Error).message);

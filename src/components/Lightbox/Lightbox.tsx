@@ -12,7 +12,26 @@ interface ILightboxProps {
   readonly close: () => void;
 }
 
-export const Lightbox: React.FC<ILightboxProps> = ({close, profile, index, select}) => {
+export const Lightbox: React.FC<ILightboxProps> = ({close, profile, index, select}) => (
+  <LightboxFrame
+    title="Просмотр фотографий"
+    closeLabel="Закрыть фото"
+    close={close}
+    onKeyDown={e => arrows(e, index, profile.photos.length, select)}
+  >
+    <Slide profile={profile} index={index} select={select} />
+  </LightboxFrame>
+);
+
+interface ILightboxFrameProps {
+  readonly title: string;
+  readonly closeLabel: string;
+  readonly children: React.ReactNode;
+  readonly close: () => void;
+  readonly onKeyDown?: React.KeyboardEventHandler<HTMLDialogElement>;
+}
+
+export const LightboxFrame: React.FC<ILightboxFrameProps> = ({title, closeLabel, children, close, onKeyDown}) => {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -25,8 +44,8 @@ export const Lightbox: React.FC<ILightboxProps> = ({close, profile, index, selec
     <dialog
       ref={ref}
       className="lightbox"
-      aria-label="Просмотр фотографий"
-      onKeyDown={e => arrows(e, index, profile.photos.length, select)}
+      aria-label={title}
+      onKeyDown={onKeyDown}
       onCancel={e => {
         e.preventDefault();
         e.stopPropagation();
@@ -36,8 +55,8 @@ export const Lightbox: React.FC<ILightboxProps> = ({close, profile, index, selec
         if (e.target === e.currentTarget) close();
       }}
     >
-      <button className="icon dismiss" aria-label="Закрыть фото" onClick={close}><X /></button>
-      <Slide profile={profile} index={index} select={select} />
+      <button className="icon dismiss" aria-label={closeLabel} onClick={close}><X /></button>
+      {children}
     </dialog>
   );
 };

@@ -1,6 +1,8 @@
 import React, {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
-import {Medal} from 'lucide-react';
-import type {Award} from '../../tree';
+import {ChevronLeft, ChevronRight, ExternalLink, Medal, ZoomIn, ZoomOut} from 'lucide-react';
+import type {Award, Picture} from '../../tree';
+import {arrows} from '../Album/arrows';
+import {LightboxFrame} from '../Lightbox/Lightbox';
 import './Awards.scss';
 
 interface IAwardsProps {
@@ -65,12 +67,13 @@ export const AwardList: React.FC<IAwardsProps> = ({awards}) => (
     <ul className="award-list" aria-label="Награды">
       {awards.map((award, i) => (
         <li key={i}>
-          <AwardIcon award={award} />
+          <AwardImage award={award} />
           <div>
             <strong>{award.name}</strong>
             {award.date && <small>{award.date}</small>}
             {award.reason && <p>{award.reason}</p>}
           </div>
+          {(award.documents?.[0] || award.link) && <AwardDocuments award={award} />}
         </li>
       ))}
     </ul>
@@ -80,11 +83,104 @@ export const AwardList: React.FC<IAwardsProps> = ({awards}) => (
   </>
 );
 
-interface IAwardIconProps {
+interface IAwardProps {
   readonly award: Award; // *Награда с изображением из анкеты или каталога.*
 }
 
-const AwardIcon: React.FC<IAwardIconProps> = ({award}) => {
+const AwardIcon: React.FC<IAwardProps> = ({award}) => {
   if (award.icon) return <img className="award-icon" src={award.icon} alt="" />;
   return <Medal className="award-icon" aria-hidden="true" />;
+};
+
+const AwardImage: React.FC<IAwardProps> = ({award}) => {
+  const [opened, setOpened] = useState<boolean>(false);
+  if (!award.icon) return <AwardIcon award={award} />;
+
+  return (
+    <>
+      <button className="award-image" type="button" aria-label={'Рассмотреть — ' + award.name} aria-haspopup="dialog" onClick={() => setOpened(true)}>
+        <AwardIcon award={award} />
+      </button>
+      {opened && (
+        <LightboxFrame title={award.name} closeLabel="Закрыть награду" close={() => setOpened(false)}>
+          <img className="award-large" src={award.icon} alt={award.name} />
+          <div className="caption">{award.name}</div>
+        </LightboxFrame>
+      )}
+    </>
+  );
+};
+
+const AwardDocuments: React.FC<IAwardProps> = ({award}) => {
+  const [opened, setOpened] = useState<boolean>(false);
+  const {name, documents = [], link} = award;
+  const source = documents.length ? 'Источник' : 'Запись в архиве';
+
+  return (
+    <div className="award-documents">
+      {documents.length > 0 && (
+        <button type="button" aria-label={'Открыть документ — ' + name} aria-haspopup="dialog" onClick={() => setOpened(true)}>
+          <img src={documents[0].thumbnail} alt="" loading="lazy" />
+          Документ
+        </button>
+      )}
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={source + ' — ' + name}>
+          {source} <ExternalLink size={14} aria-hidden="true" />
+        </a>
+      )}
+      {opened && <AwardPreview pages={documents} name={name} close={() => setOpened(false)} />}
+    </div>
+  );
+};
+
+interface IAwardPreviewProps {
+  readonly pages: Picture[];
+  readonly name: string;
+  readonly close: () => void;
+}
+
+const AwardPreview: React.FC<IAwardPreviewProps> = ({pages, name, close}) => {
+  const [index, setIndex] = useState<number>(0);
+  const [zoomed, setZoomed] = useState<boolean>(false);
+  const [failed, setFailed] = useState<boolean>(false);
+  const scan = useRef<HTMLDivElement>(null);
+  const picture = pages[index];
+  const count = pages.length;
+  const title = 'Документ — ' + name;
+  const zoomLabel = zoomed ? 'Уменьшить' : 'Увеличить';
+
+  const _select = (page: number): void => {
+    setFailed(false);
+    setIndex(page);
+  };
+  const _navigate = (e: React.KeyboardEvent): void => {
+    if (count > 1 && e.target !== scan.current) arrows(e, index, count, _select);
+  };
+
+  return (
+    <LightboxFrame title={title} closeLabel="Закрыть документ" close={close} onKeyDown={_navigate}>
+      {count > 1 && (
+        <div className="award-pages" role="group" aria-label="Страницы документа">
+          <button type="button" className="icon" aria-label="Предыдущая страница" onClick={() => _select((index + count - 1) % count)}><ChevronLeft /></button>
+          <span aria-live="polite">{index + 1} / {count}</span>
+          <button type="button" className="icon" aria-label="Следующая страница" onClick={() => _select((index + 1) % count)}><ChevronRight /></button>
+        </div>
+      )}
+      {failed ? (
+        <div role="alert">Не удалось загрузить страницу документа.</div>
+      ) : (
+        <>
+          <button type="button" className="award-zoom" aria-label={zoomLabel} onClick={() => setZoomed(!zoomed)}>
+            {zoomed ? <ZoomOut size={18} /> : <ZoomIn size={18} />}
+            <span>{zoomLabel}</span>
+          </button>
+          <div className="award-scan" ref={scan} key={index} tabIndex={zoomed ? 0 : undefined}>
+            <img className={zoomed ? 'zoomed' : undefined} src={picture.url} alt={picture.caption || title} onError={() => setFailed(true)} />
+          </div>
+        </>
+      )}
+      <div className="caption">{picture.caption || name}</div>
+    </LightboxFrame>
+  );
 };

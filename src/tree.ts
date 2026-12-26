@@ -39,7 +39,15 @@ export type Branch = Tree & {
 };
 export type SearchResult = {items: Person[]; more: boolean};
 export type Picture = {file: string; caption?: string; thumbnail: string; url: string};
-export type Award = {name: string; reason?: string; date?: number | string; icon?: string; hint?: string};
+export type Award = {
+  name: string;
+  reason?: string;
+  date?: number | string;
+  icon?: string;
+  hint?: string;
+  documents?: Picture[];
+  link?: string;
+};
 export type Detail = {story?: string; photos: Picture[]; awards?: Award[]};
 export type Profile = Detail & {
   person: Person;

@@ -35,7 +35,11 @@ const award = z.strictObject({
   reason: z.string().trim().min(1).optional().describe('За что вручена награда. Текст подсказки.'),
   date: z.union([date, year]).optional().describe('Дата награждения в формате ДД.ММ.ГГГГ или год числом'),
   icon: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[sS][vV][gG]$/u).optional().describe('Имя SVG-файла в общей папке awards'),
+  document: z.union([picture, z.array(picture).min(1)]).optional()
+    .describe('Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.'),
+  link: z.url({protocol: /^https?$/}).optional().describe('Ссылка на наградной лист или запись в архиве (https или http).'),
 });
+export type AwardEntry = z.infer<typeof award>;
 const person = z.strictObject({
   id: id.describe('Уникальный id человека. В других семьях укажи только эту строку.'),
   firstName: name.describe('Имя'),

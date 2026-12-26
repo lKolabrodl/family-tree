@@ -1,7 +1,7 @@
 import {readdir, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {familySchema, isoDate, siteContact, type Entry, type Family, type Member} from './schema.ts';
+import {familySchema, isoDate, siteContact, type AwardEntry, type Entry, type Family, type Member} from './schema.ts';
 import {batches, readJson, readManifest, type Input} from './manifest.ts';
 import type {Tree} from '../src/tree.ts';
 
@@ -165,7 +165,12 @@ export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awa
 }
 
 export function album(p: RecordPerson) {
-  const items = (p.photos ?? []).map(item => (typeof item === 'string' ? {file: item} : item));
+  const items = pictures(p.photos);
   const unique = new Map(items.map(item => [item.file, item]));
   return [...unique.values()];
+}
+
+export function pictures(input: AwardEntry['document']) {
+  const list = input === undefined ? [] : Array.isArray(input) ? input : [input];
+  return list.map(item => typeof item === 'string' ? {file: item} : item);
 }

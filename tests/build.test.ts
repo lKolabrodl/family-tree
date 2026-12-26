@@ -75,6 +75,51 @@ test('Награды работают без фото и истории, зна�
   await assert.rejects(get('/awards/Знак.svg'), {code: 'ENOENT'});
 });
 
+test('Снимок наградного листа берётся из photos семьи и открывается отдельно от альбома', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const home = join(dir, 'home');
+  await mkdir(join(home, 'photos'), {recursive: true});
+  await writeFile(join(dir, 'tree.json'), JSON.stringify({families: ['home/family.json']}));
+  await writeFile(join(home, 'family.json'), JSON.stringify({id: 'home', children: ['ivan.json']}));
+  const file = 'Приказ 1.png';
+  const link = 'https://example.org/archive/?id=45#page=2';
+  const awards = [
+    {name: 'Медаль «За отвагу»', document: [{file, caption: 'Лист 2'}, 'оборот.jpg'], link},
+    {name: 'Снимок', document: file},
+    {name: 'Ссылка', link},
+  ];
+  await writeFile(join(home, 'ivan.json'), JSON.stringify({firstName: 'Иван', awards}));
+  await assert.rejects(build(), /home-ivan/);
+  await sharp({create: {width: 350, height: 2500, channels: 3, background: '#fff'}}).png().toFile(join(home, 'photos', file));
+  await sharp({create: {width: 350, height: 710, channels: 3, background: '#faf'}}).jpeg().toFile(join(home, 'photos', 'оборот.jpg'));
+  await build();
+  const person = (await tree()).people['home-ivan'];
+  const detail = JSON.parse((await get(person.detail)).toString());
+  const [first, second, third] = detail.awards;
+  assert.equal(first.icon, '/assets/awards/courage.svg');
+  assert.equal(first.link, link);
+  assert.equal(first.documents[0].caption, 'Лист 2');
+  assert.equal(first.documents[1].file, 'оборот.jpg');
+  assert.equal(first.documents[0].url, second.documents[0].url);
+  assert.notEqual(first.documents[0].url, first.documents[0].thumbnail);
+  const scan = await sharp(await get(first.documents[0].url)).metadata();
+  assert.equal(scan.format, 'webp');
+  assert.equal(scan.height, 2500);
+  assert.equal(scan.width, 350);
+  assert.deepEqual(third, awards[2]);
+  assert.deepEqual(detail.photos, []);
+  assert.equal(person.awards, undefined);
+});
+
+test('Наградной лист не допускает выхода из photos и ссылок с небезопасными схемами', async t => {
+  const {dir, build} = await fixture(t);
+  for (const fields of [{document: '../other.jpg'}, {document: 'x.svg'}, {link: 'javascript:alert(1)'}, {link: 'file:///path'}, {link: '/path'}]) {
+    const awards = [{name: 'Медаль', ...fields}];
+    await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'ivan', firstName: 'Иван', awards}]}));
+    await assert.rejects(build());
+  }
+});
+
 test('Дерево и фото работают без исходников', async t => {
   const {dir, build, get, tree} = await fixture(t);
   await mkdir(join(dir, 'photos'));

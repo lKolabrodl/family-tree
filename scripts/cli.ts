@@ -1,7 +1,7 @@
 import {mkdir, realpath, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {existsSync} from 'node:fs';
-import {album, baseDir, defaultDir, mediaPath, readTree, source} from './data.ts';
+import {album, baseDir, defaultDir, mediaPath, pictures, readTree, source} from './data.ts';
 import {schemas} from './schema.ts';
 import {readManifest} from './manifest.ts';
 
@@ -62,7 +62,10 @@ async function run() {
     const files = new Set(album(p).map(item => item.file));
     const avatar = p.avatar ?? p.photo;
     if (avatar) files.add(avatar);
-    for (const {icon} of p.awards ?? []) {
+    for (const {icon, document} of p.awards ?? []) {
+      for (const page of pictures(document)) {
+        files.add(page.file);
+      }
       if (!icon) continue;
       try {
         await mediaPath(storage.dir, 'awards', icon);
