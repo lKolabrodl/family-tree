@@ -92,6 +92,7 @@ export function lifeDates(p: Person, today = new Date()): string {
     const until = p.deathDate ? monthDay(p.deathDate) : (today.getMonth() + 1) * 100 + today.getDate();
     if (until < monthDay(p.birthDate)) age--;
   }
-  if (age < 0) return dates;
+  // У исторических персон часто известен только год рождения.
+  if (age < 0 || (!death && age >= 100)) return dates;
   return dates + ' (' + (age === 0 ? 'меньше года' : ageFormat.format(age)) + ')';
 }

@@ -61,6 +61,14 @@ test('При неполных датах карточка показывает �
   assert.equal(lifeDates(a), '');
 });
 
+test('Без даты смерти не показываем расчётный возраст от 100 лет, но сохраняем известный возраст на момент смерти', () => {
+  const today = new Date(2026, 8, 7);
+  assert.equal(lifeDates({...a, birthYear: 1794}, today), '1794');
+  assert.equal(lifeDates({...a, birthDate: '07.09.1926'}, today), '07.09.1926');
+  assert.equal(lifeDates({...a, birthDate: '08.09.1926'}, today), '08.09.1926 (99 лет)');
+  assert.equal(lifeDates({...a, birthYear: 1900, deathYear: 2003}, today), '1900 – 2003 (103 года)');
+});
+
 test('Невозможные даты, несовпадение годов и смерть раньше рождения отклоняются', () => {
   for (const extra of [
     {birthDate: '29.02.1900'},
