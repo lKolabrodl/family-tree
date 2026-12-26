@@ -37,6 +37,7 @@ const award = z.strictObject({
   icon: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[sS][vV][gG]$/u).optional().describe('Имя SVG-файла в общей папке awards'),
   document: z.union([picture, z.array(picture).min(1)]).optional()
     .describe('Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.'),
+  documentLabel: z.string().trim().min(1).max(40).optional().describe('Подпись кнопки документа, например «Приказ» или «Книга памяти».'),
   link: z.url({protocol: /^https?$/}).optional().describe('Ссылка на наградной лист или запись в архиве (https или http).'),
 });
 export type AwardEntry = z.infer<typeof award>;

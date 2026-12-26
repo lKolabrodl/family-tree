@@ -46,6 +46,7 @@ export type Award = {
   icon?: string;
   hint?: string;
   documents?: Picture[];
+  documentLabel?: string;
   link?: string;
 };
 export type Detail = {story?: string; photos: Picture[]; awards?: Award[]};

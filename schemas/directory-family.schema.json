@@ -184,6 +184,12 @@
                       }
                     ]
                   },
+                  "documentLabel": {
+                    "description": "Подпись кнопки документа, например «Приказ» или «Книга памяти».",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
                   "link": {
                     "description": "Ссылка на наградной лист или запись в архиве (https или http).",
                     "type": "string",
@@ -436,6 +442,12 @@
                         }
                       }
                     ]
+                  },
+                  "documentLabel": {
+                    "description": "Подпись кнопки документа, например «Приказ» или «Книга памяти».",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "link": {
                     "description": "Ссылка на наградной лист или запись в архиве (https или http).",
@@ -691,6 +703,12 @@
                           }
                         }
                       ]
+                    },
+                    "documentLabel": {
+                      "description": "Подпись кнопки документа, например «Приказ» или «Книга памяти».",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
                     },
                     "link": {
                       "description": "Ссылка на наградной лист или запись в архиве (https или http).",

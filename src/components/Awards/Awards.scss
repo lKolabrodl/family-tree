@@ -88,7 +88,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 4px 10px;
   color: var(--green);
   font-size: 14px;
 
@@ -111,8 +111,8 @@
     text-underline-offset: 3px;
   }
 }
-@media (max-width: 380px) {
-  .award-documents { grid-column: 1 / -1; gap: 4px 10px; }
+@media (max-width: 420px) {
+  .award-documents { grid-column: 1 / -1; }
 }
 .award-zoom {
   position: absolute;

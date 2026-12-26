@@ -113,15 +113,16 @@ const AwardImage: React.FC<IAwardProps> = ({award}) => {
 
 const AwardDocuments: React.FC<IAwardProps> = ({award}) => {
   const [opened, setOpened] = useState<boolean>(false);
-  const {name, documents = [], link} = award;
+  const {name, documents = [], documentLabel = 'Документ', link} = award;
+  const title = documentLabel + ' — ' + name;
   const source = documents.length ? 'Источник' : 'Запись в архиве';
 
   return (
     <div className="award-documents">
       {documents.length > 0 && (
-        <button type="button" aria-label={'Открыть документ — ' + name} aria-haspopup="dialog" onClick={() => setOpened(true)}>
+        <button type="button" aria-label={title} aria-haspopup="dialog" onClick={() => setOpened(true)}>
           <img src={documents[0].thumbnail} alt="" loading="lazy" />
-          Документ
+          {documentLabel}
         </button>
       )}
       {link && (
@@ -129,25 +130,24 @@ const AwardDocuments: React.FC<IAwardProps> = ({award}) => {
           {source} <ExternalLink size={14} aria-hidden="true" />
         </a>
       )}
-      {opened && <AwardPreview pages={documents} name={name} close={() => setOpened(false)} />}
+      {opened && <AwardPreview pages={documents} title={title} close={() => setOpened(false)} />}
     </div>
   );
 };
 
 interface IAwardPreviewProps {
   readonly pages: Picture[];
-  readonly name: string;
+  readonly title: string;
   readonly close: () => void;
 }
 
-const AwardPreview: React.FC<IAwardPreviewProps> = ({pages, name, close}) => {
+const AwardPreview: React.FC<IAwardPreviewProps> = ({pages, title, close}) => {
   const [index, setIndex] = useState<number>(0);
   const [zoomed, setZoomed] = useState<boolean>(false);
   const [failed, setFailed] = useState<boolean>(false);
   const scan = useRef<HTMLDivElement>(null);
   const picture = pages[index];
   const count = pages.length;
-  const title = 'Документ — ' + name;
   const zoomLabel = zoomed ? 'Уменьшить' : 'Увеличить';
 
   const _select = (page: number): void => {
@@ -180,7 +180,7 @@ const AwardPreview: React.FC<IAwardPreviewProps> = ({pages, name, close}) => {
           </div>
         </>
       )}
-      <div className="caption">{picture.caption || name}</div>
+      <div className="caption">{picture.caption || title}</div>
     </LightboxFrame>
   );
 };

@@ -84,7 +84,7 @@ test('Снимок наградного листа берётся из photos с
   const file = 'Приказ 1.png';
   const link = 'https://example.org/archive/?id=45#page=2';
   const awards = [
-    {name: 'Медаль «За отвагу»', document: [{file, caption: 'Лист 2'}, 'оборот.jpg'], link},
+    {name: 'Медаль «За отвагу»', documentLabel: 'Наградной лист', document: [{file, caption: 'Лист 2'}, 'оборот.jpg'], link},
     {name: 'Снимок', document: file},
     {name: 'Ссылка', link},
   ];
@@ -98,6 +98,7 @@ test('Снимок наградного листа берётся из photos с
   const [first, second, third] = detail.awards;
   assert.equal(first.icon, '/assets/awards/courage.svg');
   assert.equal(first.link, link);
+  assert.equal(first.documentLabel, 'Наградной лист');
   assert.equal(first.documents[0].caption, 'Лист 2');
   assert.equal(first.documents[1].file, 'оборот.jpg');
   assert.equal(first.documents[0].url, second.documents[0].url);
