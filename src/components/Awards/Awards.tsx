@@ -1,5 +1,5 @@
 import React, {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
-import {ChevronLeft, ChevronRight, ExternalLink, Medal, ZoomIn, ZoomOut} from 'lucide-react';
+import {ChevronLeft, ChevronRight, ExternalLink, Image, Medal, ZoomIn, ZoomOut} from 'lucide-react';
 import type {Award, Picture} from '../../tree';
 import {arrows} from '../Album/arrows';
 import {LightboxFrame} from '../Lightbox/Lightbox';
@@ -115,19 +115,17 @@ const AwardDocuments: React.FC<IAwardProps> = ({award}) => {
   const [opened, setOpened] = useState<boolean>(false);
   const {name, documents = [], documentLabel = 'Документ', link} = award;
   const title = documentLabel + ' — ' + name;
-  const source = documents.length ? 'Источник' : 'Запись в архиве';
 
   return (
     <div className="award-documents">
       {documents.length > 0 && (
-        <button type="button" aria-label={title} aria-haspopup="dialog" onClick={() => setOpened(true)}>
-          <img src={documents[0].thumbnail} alt="" loading="lazy" />
-          {documentLabel}
+        <button type="button" aria-label={'Фото — ' + title} title={documentLabel} aria-haspopup="dialog" onClick={() => setOpened(true)}>
+          <Image size={17} aria-hidden="true" /> Фото
         </button>
       )}
       {link && (
-        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={source + ' — ' + name}>
-          {source} <ExternalLink size={14} aria-hidden="true" />
+        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={'Источник — ' + name}>
+          Источник <ExternalLink size={14} aria-hidden="true" />
         </a>
       )}
       {opened && <AwardPreview pages={documents} title={title} close={() => setOpened(false)} />}
