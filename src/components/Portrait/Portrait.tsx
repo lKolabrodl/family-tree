@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {avatarFile} from '../../avatars';
+import {portraitSource} from '../../avatars';
 import {familyStyle} from '../../layout';
 import {surnameHue} from '../../surnames';
 import type {Person} from '../../tree';
@@ -13,8 +13,7 @@ interface IPortraitProps {
 
 export const Portrait: React.FC<IPortraitProps> = ({person, lazy = false, radius: r}) => {
   const [failed, setFailed] = useState<string>();
-  const photo = person.avatar !== failed ? person.avatar : undefined;
-  const src = photo ?? '/assets/avatars/' + avatarFile(person);
+  const {photo, src} = portraitSource(person, failed);
   const _onError = photo ? () => setFailed(photo) : undefined;
 
   if (r !== undefined) {

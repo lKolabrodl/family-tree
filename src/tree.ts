@@ -93,19 +93,25 @@ function monthDay(date: string): number {
   return month * 100 + day;
 }
 
+export function ageInYears(p: Person, today = new Date()): number | undefined {
+  if (!p.birthDate && !p.birthYear) return;
+  const start = p.birthYear ?? Number(p.birthDate?.slice(-4));
+  const end = p.deathYear ?? (p.deathDate ? Number(p.deathDate.slice(-4)) : today.getFullYear());
+  let age = end - start;
+  if (p.birthDate && (p.deathDate || !p.deathYear)) {
+    const until = p.deathDate ? monthDay(p.deathDate) : (today.getMonth() + 1) * 100 + today.getDate();
+    if (until < monthDay(p.birthDate)) age--;
+  }
+  return age >= 0 ? age : undefined;
+}
+
 export function lifeDates(p: Person, today = new Date()): string {
   const birth = p.birthDate ?? p.birthYear;
   const death = p.deathDate ?? p.deathYear;
   if (!birth) return death ? '? – ' + death : '';
   const dates = death ? birth + ' – ' + death : String(birth);
-  const start = p.birthYear ?? Number(p.birthDate?.slice(-4));
-  const end = p.deathYear ?? (p.deathDate ? Number(p.deathDate.slice(-4)) : today.getFullYear());
-  let age = end - start;
-  if (p.birthDate && (p.deathDate || !death)) {
-    const until = p.deathDate ? monthDay(p.deathDate) : (today.getMonth() + 1) * 100 + today.getDate();
-    if (until < monthDay(p.birthDate)) age--;
-  }
+  const age = ageInYears(p, today);
   // У исторических персон часто известен только год рождения.
-  if (age < 0 || (!death && age >= 100)) return dates;
+  if (age === undefined || (!death && age >= 100)) return dates;
   return dates + ' (' + (age === 0 ? 'меньше года' : ageFormat.format(age)) + ')';
 }

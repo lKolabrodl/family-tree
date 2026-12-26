@@ -1,8 +1,20 @@
-import type {Person} from './tree.ts';
+import {ageInYears, type Person} from './tree.ts';
 
+const ANGEL_AVATAR = 'angel.svg';
 const neutral = ['female-08.svg', 'male-03.svg', 'female-18.svg', 'male-29.svg'];
 
+export function portraitSource(person: Person, failedPhoto?: string) {
+  const illustration = avatarFile(person);
+  const photo = illustration !== ANGEL_AVATAR && person.avatar !== failedPhoto ? person.avatar : undefined;
+  return {photo, src: photo ?? '/assets/avatars/' + illustration};
+}
+
 export function avatarFile(person: Person): string {
+  if (person.birthDate && person.deathDate) {
+    const age = ageInYears(person);
+    if (age !== undefined && age < 6) return ANGEL_AVATAR;
+  }
+
   // djb2. Фильтры, порядок анкет и положение в дереве на выбор не влияют.
   let hash = 5381;
   for (const char of person.id) {
