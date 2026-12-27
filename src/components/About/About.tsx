@@ -1,5 +1,5 @@
 import React from 'react';
-import {ArrowUpRight, Mail, Send} from 'lucide-react';
+import {ArrowUpRight, CodeXml, Mail, Send} from 'lucide-react';
 import type {ISiteContact} from '../../utils/tree';
 import './About.scss';
 
@@ -23,6 +23,11 @@ export const About: React.FC<IAboutProps> = ({contact}) => {
       <a href={'mailto:' + email} rel="nofollow">
         <Mail size={20} aria-hidden="true" />
         <span><small>Электронная почта</small>{email}</span>
+        <ArrowUpRight size={17} aria-hidden="true" />
+      </a>
+      <a href="https://github.com/lKolabrodl/family-tree" target="_blank" rel="noopener noreferrer">
+        <CodeXml size={20} aria-hidden="true" />
+        <span><small>Исходный код на GitHub</small>lKolabrodl/family-tree</span>
         <ArrowUpRight size={17} aria-hidden="true" />
       </a>
     </div>
