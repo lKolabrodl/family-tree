@@ -4,7 +4,8 @@ import {years} from '../../utils/date';
 import {familyStyle, type IScene} from '../../utils/layout';
 import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
-import {CoupleConnection, curve, type IProjection} from '../Connection/Connection';
+import {CoupleConnection, curve, onPath, type IProjection} from '../Connection/Connection';
+import type {IPersonActions} from '../Viewport/KinshipPreview';
 import './Overview.scss';
 
 interface IOverviewProps {
@@ -17,9 +18,10 @@ interface IOverviewProps {
   readonly x: number;
   readonly y: number;
   readonly open: (p: IPerson) => void;
+  readonly actions?: IPersonActions;
 }
 
-export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, height, x, y, open}) => {
+export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, height, x, y, open, actions}) => {
   const all = useMemo(() => positions(scene), [scene]);
 
   const _edge = (level: number) => height * Math.pow(level / depth, depth >= 8 ? 1.35 : 1);
@@ -47,6 +49,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
       <g
         key={key}
         className="mark"
+        {...actions?.personProps(node)}
         style={familyStyle(node.hue)}
         transform={'translate(' + cx + ' ' + cy + ')'}
         role="button"
@@ -60,7 +63,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
           }
         }}
       >
-        <title>{title}</title>
+        {actions?.target !== node && <title>{title}</title>}
         {r < 9 ? <circle r={r} fill="var(--accent)" /> : <Portrait person={p} radius={r} />}
         {label && (
           <text y={r + size + 2} fontSize={size} fill="var(--ink)">{text}</text>
@@ -75,6 +78,13 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
   }
   for (const {a, b, child} of scene.links) {
     const bottom = projected.get(child.key)!;
+    if (b && onPath(actions?.steps, a, b)) {
+      const left = projected.get(a.key)!;
+      const right = projected.get(b.key)!;
+      wires.push(
+        <path key={'partners:' + child.key} className="path-overlay" data-path="true" d={`M${left.cx} ${left.cy}L${right.cx} ${right.cy}`} />,
+      );
+    }
     for (const parent of [a, b]) {
       if (!parent) continue;
       const top = projected.get(parent.key)!;
@@ -82,6 +92,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
       wires.push(
         <path
           key={parent.key + ':' + child.key}
+          data-path={onPath(actions?.steps, parent, child)}
           style={familyStyle(child.hue)}
           stroke="var(--wire)"
           strokeWidth={top.r < 1 ? 0.35 : top.r < 2.5 ? 0.7 : 1.4}
@@ -93,7 +104,9 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
 
   for (const pair of scene.couples) {
     wires.push(
-      <CoupleConnection key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={node => projected.get(node.key)!} overview />,
+      <CoupleConnection
+        key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={node => projected.get(node.key)!} steps={actions?.steps} overview
+      />,
     );
   }
   return (

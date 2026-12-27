@@ -101,10 +101,11 @@ export class Library {
    *
    * @param from ID человека, от которого строится путь.
    * @param to ID родственника, для которого нужно определить степень родства.
+   * @param personal Начинается ли путь с человека, который отметил себя в дереве.
    * @returns Название родства и путь между людьми или `undefined`, если связь неизвестна.
    */
-  public relation(from: string, to: string): IKinship | undefined {
-    return kinship(this.tree.people, from, to);
+  public relation(from: string, to: string, personal = true): IKinship | undefined {
+    return kinship(this.tree.people, from, to, personal);
   }
 
   /**

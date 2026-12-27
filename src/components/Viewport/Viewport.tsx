@@ -1,9 +1,11 @@
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {IBranch, IPerson} from '../../utils/tree';
+import type {ILibrary} from '../../utils/library';
 import {layout, type IPoint} from '../../utils/layout';
 import {Chart} from '../Chart/Chart';
 import {Overview} from '../Overview/Overview';
 import {ZoomControls} from '../ZoomControls/ZoomControls';
+import {usePersonActions} from './KinshipPreview';
 import './Viewport.scss';
 
 const home = {x: 0, y: 0, k: 1};
@@ -11,6 +13,8 @@ type ICamera = typeof home;
 
 interface IViewportProps {
   readonly tree: IBranch;
+  readonly archive?: ILibrary; // *Архив для контекстного меню, доступный при закрытом диалоге.*
+  readonly me?: IPerson;
   readonly id: string;
   readonly depth: number;
   readonly open: (p: IPerson) => void;
@@ -18,7 +22,7 @@ interface IViewportProps {
   readonly reset: () => void;
 }
 
-export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showReset, reset}) => {
+export const Viewport: React.FC<IViewportProps> = ({tree, archive, me, id, depth, open, showReset, reset}) => {
   const [size, resize] = useState<{w: number; h: number}>({w: window.innerWidth, h: window.innerHeight - 155});
   const [view, set] = useState<ICamera>(home);
   const [dragging, drag] = useState<boolean>(false);
@@ -28,6 +32,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
   const start = useRef<IPoint>({x: 0, y: 0});
   const small = size.w <= 680;
   const scene = useMemo(() => layout(tree, id, depth, small), [tree, id, depth, small]);
+  const {actions, popup, clear, closeMenu} = usePersonActions(scene, open, archive, me);
   const dense = scene.nodes.length >= 24;
   const fitX = (size.w - (small ? 8 : 42)) / scene.width;
   const fit = dense ? fitX : Math.min(fitX, (size.h - 14) / scene.height, small ? 1.19 : 1.36);
@@ -39,12 +44,13 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
     const observer = new ResizeObserver(([entry]) => {
       const {width, height} = entry.contentRect;
       if (!width || !height) return;
+      clear();
       resize({w: width, h: height});
       set(home);
     });
     observer.observe(box.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [clear]);
 
   const _limit = (v: ICamera): ICamera => {
     return {
@@ -71,11 +77,12 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
     const element = box.current!;
     const _wheel = (e: WheelEvent): void => {
       e.preventDefault();
+      closeMenu();
       _zoom(Math.exp(-clamp(e.deltaY, 120) * 0.002), {x: e.clientX, y: e.clientY});
     };
     element.addEventListener('wheel', _wheel, {passive: false});
     return () => element.removeEventListener('wheel', _wheel);
-  }, [size.w, size.h, scene.width, scene.height]);
+  }, [size.w, size.h, scene.width, scene.height, closeMenu]);
 
   const _release = (e: React.PointerEvent): void => {
     pointers.current.delete(e.pointerId);
@@ -98,6 +105,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
           else if (e.key === '-') _zoom(1 / 1.2);
           else if (e.key === '0') set(home);
           else return;
+          closeMenu();
           e.preventDefault();
         }}
         onPointerDown={e => {
@@ -118,6 +126,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
           const pt = {x: e.clientX, y: e.clientY};
           if (!moved.current && distance(start.current, pt) < 5) return;
           moved.current = true;
+          closeMenu();
           drag(true);
           list.set(e.pointerId, pt);
           const other = Array.from(list).find(([key]) => key !== e.pointerId)?.[1];
@@ -131,12 +140,17 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
         onPointerCancel={_release}
         onLostPointerCapture={_release}
         onClickCapture={e => {
-          if (moved.current && e.detail) e.stopPropagation();
+          if (moved.current && e.detail) return e.stopPropagation();
+          if (!popup) return;
+          // Первым кликом по другому портрету закрываем меню или связь, не открывая анкету.
+          e.stopPropagation();
+          clear();
         }}
       >
         {dense ? (
           <Overview
             scene={scene}
+            actions={actions}
             depth={depth}
             w={size.w}
             h={size.h}
@@ -156,10 +170,11 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
               } as React.CSSProperties
             }
           >
-            <Chart scene={scene} scale={scale} open={open} />
+            <Chart scene={scene} scale={scale} open={open} actions={actions} />
           </div>
         )}
       </div>
+      {popup}
       <ZoomControls showReset={showReset} reset={reset} zoom={_zoom} scale={view.k} fit={() => set(home)} />
     </main>
   );

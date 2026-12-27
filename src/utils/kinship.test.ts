@@ -22,6 +22,16 @@ const people: ITree['people'] = {
 };
 const find = (from: string, to: string) => kinship(people, from, to);
 
+test('без отметки «Это я» называет родство от начала ветви без обращения к пользователю', () => {
+  const relation = (from: string, to: string) => kinship(people, from, to, false)!;
+  assert.equal(relation('me', 'me').title, 'Начало дерева');
+  assert.equal(relation('dad', 'mom').title, 'Жена');
+  assert.equal(relation('dad', 'grandpa').title, 'Отец жены');
+  const cousin = relation('me', 'cousin');
+  assert.equal(cousin.title, 'Двоюродная сестра');
+  assert.deepEqual(cousin.path.map((_, i) => stepLabel(cousin.path, i, false)), ['Начало пути', 'Её мать', 'Её отец', 'Его сын', 'Его дочь']);
+});
+
 test('определяет прямое родство в обе стороны, включая предков без указанного пола', () => {
   assert.equal(find('me', 'me')?.title, 'Это вы');
   assert.equal(find('me', 'dad')?.title, 'Ваш отец');

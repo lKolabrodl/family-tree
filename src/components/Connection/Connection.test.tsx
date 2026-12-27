@@ -29,6 +29,20 @@ test('для соседних супругов ведёт общую линию 
   expect(paths[2]).toHaveAttribute('d', 'M150 150V265');
 });
 
+test('выделяет только нужную половину развилки и отличает пару от связи через ребёнка', () => {
+  const pair = {a, b, adjacent: true, children: [child]};
+  const renderPath = (steps: INode[]) => (
+    <svg><CoupleConnection pair={pair} project={project} steps={new Map(steps.map((node, i) => [node, i]))} /></svg>
+  );
+  const {container, rerender} = render(renderPath([child, b]));
+  const highlight = () => container.querySelector('.path-overlay')?.getAttribute('d');
+  expect(highlight()).toBe('M224 50H150M150 50V150');
+  rerender(renderPath([a, b]));
+  expect(highlight()).toBe('M76 50H224');
+  rerender(renderPath([a, child, b]));
+  expect(highlight()).toBe('M76 50H224M150 50V150');
+});
+
 test('в обзоре обходит промежуточные портреты сверху, а подписи снизу', () => {
   const pair = {a, b, adjacent: false, children: [child]};
   const {container} = render(<svg><CoupleConnection pair={pair} project={project} overview /></svg>);

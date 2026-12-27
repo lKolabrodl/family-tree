@@ -6,15 +6,17 @@ import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
 import {Wreath} from '../Wreath/Wreath';
 import {Connection, CoupleConnection, labelEnd} from '../Connection/Connection';
+import type {IPersonActions} from '../Viewport/KinshipPreview';
 import './Chart.scss';
 
 interface IChartProps {
   readonly scene: IScene;
   readonly scale: number;
+  readonly actions?: IPersonActions;
   readonly open: (p: IPerson) => void;
 }
 
-export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, open}) => {
+export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, open, actions}) => {
   const {small, width, height, radius} = scene;
   const _project = (node: INode) => ({cx: node.x, cy: node.y, r: radius, end: labelEnd(node, small)});
 
@@ -28,13 +30,14 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, op
       {!scene.filtered && !scene.headings.length && <div className="end-note">Предки пока не указаны</div>}
       <svg className="connections" width={width} height={height} aria-hidden="true">
         {scene.couples.map(pair => (
-          <CoupleConnection key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={_project} />
+          <CoupleConnection key={'pair:' + pair.a.key + ':' + pair.b.key} pair={pair} project={_project} steps={actions?.steps} />
         ))}
         {scene.links.map(l => (
-          <Connection key={l.a.key + ':' + l.child.key} link={l} radius={radius} small={small} />
+          <Connection key={l.a.key + ':' + l.child.key} link={l} radius={radius} small={small} steps={actions?.steps} />
         ))}
       </svg>
-      {scene.nodes.map(({x, y, person: p, branch, key, hue}) => {
+      {scene.nodes.map(node => {
+        const {x, y, person: p, branch, key, hue} = node;
         const main = branch === 'root';
         const r = radius + (main ? 9 : 0);
         const title = treeLabel(p);
@@ -46,9 +49,10 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, op
             type="button"
             className={'person ' + branch}
             data-focus={p.id === scene.focusId}
+            {...actions?.personProps(node)}
             style={{...familyStyle(hue), left: x, top: y - r, width: lineWidth}}
             aria-label={title}
-            title={p.awardCount ? title : fullName(p)}
+            title={actions?.target === node ? undefined : p.awardCount ? title : fullName(p)}
             onClick={() => open(p)}
           >
             {main && <Wreath />}

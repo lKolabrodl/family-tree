@@ -166,6 +166,7 @@ export const App: React.FC = () => {
   if (!archive || !tree) return <div className="notice" role="status">Загружаем дерево…</div>;
 
   const {focusId: id, maxDepth: max, depth} = tree;
+  const me = meId ? archive.person(meId) : undefined;
 
   return (
     <>
@@ -198,6 +199,8 @@ export const App: React.FC = () => {
         <Viewport
           key={[id, depth, ...selected].join(':')}
           tree={tree}
+          archive={panel ? undefined : archive}
+          me={me}
           id={id}
           depth={depth}
           open={_openCard}
@@ -214,7 +217,7 @@ export const App: React.FC = () => {
           ) : panel === 'families' ? (
             <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_find} />
           ) : (
-            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} me={meId ? archive.person(meId) : undefined} identify={_identify} />
+            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} me={me} identify={_identify} />
           )}
         </Dialog>
       )}

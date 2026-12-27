@@ -16,13 +16,14 @@ export type IKinship = {
  * Определяет родство двух людей. Сначала ищет общего предка, затем проверяет связи через семью.
  *
  * @param people Все анкеты архива по ID, включая людей за пределами видимой ветки.
- * @param from ID человека, отметившего себя в дереве.
+ * @param from ID человека в начале пути.
  * @param to ID человека, чья карточка открыта.
+ * @param personal Использовать ли обращение «вы», если пользователь отметил себя в дереве.
  * @returns Название родства и путь между людьми или `undefined`, если анкета или связь не найдена.
  */
-export function kinship(people: IPeople, from: string, to: string): IKinship | undefined {
+export function kinship(people: IPeople, from: string, to: string, personal = true): IKinship | undefined {
   if (!people[from] || !people[to]) return;
-  if (from === to) return {title: 'Это вы', path: [people[from]]};
+  if (from === to) return {title: personal ? 'Это вы' : 'Начало дерева', path: [people[from]]};
 
   // Сначала идём только к родителям. Общий ребёнок сам по себе не означает кровного родства.
   const mine = routes(people, from);
@@ -39,15 +40,20 @@ export function kinship(people: IPeople, from: string, to: string): IKinship | u
     const network = routes(people, from, true);
     if (!network.has(to)) return;
     const path = trace(people, network, to);
-    return {title: familyTitle(path), path};
+    return {title: familyTitle(path, personal), path};
   }
 
-  const {id, up, down} = best;
+  const {id, up} = best;
   // Оба пути заканчиваются общим предком. Второй разворачиваем и пропускаем повтор предка.
   const path = [...trace(people, mine, id), ...trace(people, theirs, id).reverse().slice(1)];
+  return bloodRelation(path, up, personal);
+}
+
+/** Называет родство для известного пути через общего предка с индексом up. */
+export function bloodRelation(path: IPerson[], up: number, personal: boolean): IKinship {
   // Для бабушек, дедушек и более дальних предков линию определяет первый шаг от выбранного человека.
   const side = up < 2 ? undefined : path[0].father === path[1].id ? 'По линии отца' : 'По линии матери';
-  return {title: bloodTitle(path, up, down), side, path};
+  return {title: bloodTitle(path, up, path.length - 1 - up, personal), side, path};
 }
 
 /**
@@ -104,34 +110,40 @@ function role(from: IPerson, to: IPerson): string {
  *
  * @param path Путь, который вернула функция `kinship`.
  * @param index Позиция человека в пути, начиная с нуля.
+ * @param personal Начинается ли путь с человека, который отметил себя в дереве.
  */
-export function stepLabel(path: IPerson[], index: number): string {
-  if (!index) return 'Вы';
+export function stepLabel(path: IPerson[], index: number, personal = true): string {
+  if (!index) return personal ? 'Вы' : 'Начало пути';
   const from = path[index - 1];
   const name = role(from, path[index]);
-  if (index === 1) return (['мать', 'дочь', 'жена', 'пара'].includes(name) ? 'Ваша ' : 'Ваш ') + name;
+  if (index === 1 && personal) return (['мать', 'дочь', 'жена', 'пара'].includes(name) ? 'Ваша ' : 'Ваш ') + name;
   // «Его» и «Её» относятся к предыдущему человеку в цепочке.
   return byGender(from, 'Его ', 'Её ', '') + name;
 }
 
 /** Даёт краткое название семейной связи без известного общего предка. */
-function familyTitle(path: IPerson[]): string {
-  if (path.length === 2) return stepLabel(path, 1);
+function familyTitle(path: IPerson[], personal: boolean): string {
+  if (path.length === 2) return personal ? stepLabel(path, 1) : capitalize(role(path[0], path[1]));
   const [me, middle, last] = path;
+  const male = personal ? ' вашего ' : ' ';
+  const female = personal ? ' вашей ' : ' ';
   // Положение партнёра меняет смысл двух шагов, например «Отец вашей жены» и «Жена вашего отца».
   if (path.length === 3 && me.partners?.includes(middle.id) && middle.gender) {
-    const name = role(middle, last);
-    return name[0].toUpperCase() + name.slice(1) + (middle.gender === 'female' ? ' вашей жены' : ' вашего мужа');
+    return capitalize(role(middle, last)) + (middle.gender === 'female' ? female + 'жены' : male + 'мужа');
   }
   if (path.length === 3 && middle.partners?.includes(last.id)) {
     const name = byGender(last, 'Муж', 'Жена', 'Пара');
-    if (me.father === middle.id) return name + ' вашего отца';
-    if (me.mother === middle.id) return name + ' вашей матери';
+    if (me.father === middle.id) return name + male + 'отца';
+    if (me.mother === middle.id) return name + female + 'матери';
     if (middle.father === me.id || middle.mother === me.id) {
-      return name + byGender(middle, ' вашего сына', ' вашей дочери', ' вашего ребёнка');
+      return name + byGender(middle, male + 'сына', female + 'дочери', male + 'ребёнка');
     }
   }
   return 'Связь через семью';
+}
+
+function capitalize(text: string): string {
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 /**
@@ -140,20 +152,21 @@ function familyTitle(path: IPerson[]): string {
  * @param path Путь от выбранного человека через общего предка к родственнику.
  * @param up Число шагов вверх до общего предка.
  * @param down Число шагов вниз от общего предка до родственника.
+ * @param personal Использовать ли обращение «вы».
  */
-function bloodTitle(path: IPerson[], up: number, down: number): string {
+function bloodTitle(path: IPerson[], up: number, down: number, personal: boolean): string {
   const me = path[0];
   const person = path[path.length - 1];
   // Для прямого предка достаточно знать, указан ли он отцом или матерью на последнем шаге.
   const male = down === 0 ? path[up - 1].father === person.id : person.gender === 'male';
   const female = down === 0 ? !male : person.gender === 'female';
   const title = (m: string, f: string, neutral = m + ' или ' + f) => {
-    if (male) return 'Ваш ' + m;
-    if (female) return 'Ваша ' + f;
-    return neutral[0].toUpperCase() + neutral.slice(1);
+    if (male) return personal ? 'Ваш ' + m : capitalize(m);
+    if (female) return personal ? 'Ваша ' + f : capitalize(f);
+    return capitalize(neutral);
   };
   if (up === 1 && down === 0) return title('отец', 'мать');
-  if (up === 0 && down === 1) return title('сын', 'дочь', 'Ваш ребёнок');
+  if (up === 0 && down === 1) return title('сын', 'дочь', personal ? 'Ваш ребёнок' : 'Ребёнок');
   if (!up || !down) {
     const depth = up + down;
     if (depth > 6) return (up ? 'Предок' : 'Потомок') + ' в ' + depth + '-м поколении';

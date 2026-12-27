@@ -43,19 +43,7 @@ export const Relationship: React.FC<IRelationshipProps> = ({p, me, archive, mark
           </button>
         )}
       </div>
-      {expanded && relation && (
-        <ol aria-label="Цепочка родства">
-          {relation.path.map((person, i) => (
-            <li key={person.id}>
-              <Portrait person={person} lazy />
-              <span>
-                <small>{stepLabel(relation.path, i)}</small>
-                {fullName(person)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      {expanded && relation && <KinshipPath path={relation.path} />}
       {!self && (
         <div className="kinship-identity">
           <span>Вы — {shortName(me)}</span>
@@ -65,3 +53,22 @@ export const Relationship: React.FC<IRelationshipProps> = ({p, me, archive, mark
     </div>
   );
 };
+
+interface IKinshipPathProps {
+  readonly path: IPerson[];
+  readonly personal?: boolean; // *Начинается ли цепочка с человека, отмеченного кнопкой «Это я».*
+}
+
+export const KinshipPath: React.FC<IKinshipPathProps> = ({path, personal = true}) => (
+  <ol aria-label="Цепочка родства">
+    {path.map((person, i) => (
+      <li key={person.id}>
+        <Portrait person={person} lazy />
+        <span>
+          <small>{stepLabel(path, i, personal)}</small>
+          {fullName(person)}
+        </span>
+      </li>
+    ))}
+  </ol>
+);
