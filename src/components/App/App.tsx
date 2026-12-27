@@ -12,7 +12,18 @@ import {About} from '../About/About';
 import {Viewport} from '../Viewport/Viewport';
 import './App.scss';
 
+const identityKey = 'family-tree.me';
+
+function readIdentity() {
+  try {
+    return localStorage.getItem(identityKey) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const App: React.FC = () => {
+  const [meId, setMeId] = useState<string | undefined>(readIdentity);
   const [archive, setArchive] = useState<Library>();
   const [error, fail] = useState<string>('');
   const [url, setUrl] = useState<URL>(() => new URL(location.href));
@@ -84,6 +95,16 @@ export const App: React.FC = () => {
   if (!archive || !tree) return <div className="notice" role="status">Загружаем дерево…</div>;
   const {focusId: id, maxDepth: max, depth} = tree;
   const count = Object.keys(tree.people).length;
+
+  const _identify = (personId?: string): void => {
+    setMeId(personId);
+    try {
+      if (personId) localStorage.setItem(identityKey, personId);
+      else localStorage.removeItem(identityKey);
+    } catch {
+      // При запрете хранилища выбор действует до перезагрузки страницы.
+    }
+  };
 
   const _openCard = (person: Person): void => {
     const next = new URL(location.href);
@@ -167,7 +188,7 @@ export const App: React.FC = () => {
           ) : panel === 'families' ? (
             <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_choose} />
           ) : (
-            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} />
+            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} me={meId ? archive.person(meId) : undefined} identify={_identify} />
           )}
         </Dialog>
       )}

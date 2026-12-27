@@ -7,6 +7,35 @@ import {ivan, tree} from '../testFixtures';
 
 afterEach(() => {
   history.replaceState(null, '', '/');
+  localStorage.clear();
+});
+
+test('запоминает выбор «Это я», показывает цепочку и позволяет сменить или сбросить выбор', async () => {
+  const user = userEvent.setup();
+  history.replaceState(null, '', '/?card=anna');
+  respondWith(tree);
+  const app = render(<App />);
+  await user.click(await screen.findByRole('button', {name: 'Это я'}));
+  expect(screen.getByText('Это вы')).toBeInTheDocument();
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: /Иван Белов/}));
+  expect(screen.getByText('Ваш отец')).toBeInTheDocument();
+  expect(location.search).toBe('?card=ivan');
+  app.unmount();
+  respondWith(tree);
+  render(<App />);
+  await user.click(await screen.findByRole('button', {name: 'Показать связь'}));
+  const path = screen.getByRole('list', {name: 'Цепочка родства'});
+  expect(path).toHaveTextContent(/Анна Белова.*Иван Белов/);
+  await user.click(screen.getByRole('button', {name: 'Изменить'}));
+  await user.type(screen.getByRole('searchbox'), 'Иван{Enter}');
+  expect(screen.getByText('Это вы')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'Изменить'}));
+  await user.click(screen.getByRole('button', {name: 'Сбросить выбор'}));
+  expect(localStorage.length).toBe(0);
+  await user.click(screen.getByRole('button', {name: 'Кем мне приходится?'}));
+  await user.type(screen.getByRole('searchbox'), 'Анна{Enter}');
+  expect(screen.getByText('Ваш отец')).toBeInTheDocument();
+  expect(location.search).toBe('?card=ivan');
 });
 
 test('загружает дерево, открывает поиск по / и возвращается к начальной ветви', async () => {

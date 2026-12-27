@@ -4,6 +4,8 @@ import {fullName, lifeDates, type Person, type Detail} from '../../tree';
 import {get} from '../../load';
 import type {Library} from '../../library';
 import {Row} from '../Row/Row';
+import {Finder} from '../Finder/Finder';
+import {Relationship} from './Relationship';
 import {Portrait} from '../Portrait/Portrait';
 import {Album} from '../Album/Album';
 import {AwardBadges, AwardList} from '../Awards/Awards';
@@ -13,11 +15,14 @@ import './Card.scss';
 interface ICardProps {
   readonly p: Person;
   readonly archive: Library;
+  readonly me?: Person;
+  readonly identify: (id?: string) => void; // *Выбирает человека для расчёта родства или сбрасывает выбор.*
   readonly choose: (id: string) => void; // *Показывает дерево выбранного человека.*
   readonly follow: (person: Person) => void; // *Открывает карточку родственника без смены корня дерева.*
 }
 
-export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
+export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, identify}) => {
+  const [findingMe, setFindingMe] = useState<boolean>(false);
   const [index, select] = useState<number>(0);
   const [expanded, expand] = useState<boolean>(false);
   const [extra, setExtra] = useState<Detail>();
@@ -42,6 +47,24 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
       });
     return () => controller.abort();
   }, [p.detail]);
+
+  const _identify = (id?: string): void => {
+    identify(id);
+    setFindingMe(false);
+  };
+
+  if (findingMe) {
+    return (
+      <>
+        <Finder archive={archive} title="Кто вы в дереве?" choose={_identify} />
+        <div className="identity-actions">
+          <button onClick={() => setFindingMe(false)}>Назад</button>
+          {me && <button onClick={() => _identify()}>Сбросить выбор</button>}
+        </div>
+      </>
+    );
+  }
+
   const tabs = ['Родные'];
   if (detail.story) tabs.push('История');
   if (detail.photos.length) tabs.push('Фото');
@@ -63,6 +86,9 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow}) => {
         {awards.length > 0 && <AwardBadges awards={awards} />}
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
       </div>
+      {tab !== 'Фото' && (
+        <Relationship key={me?.id} p={p} me={me} archive={archive} markSelf={() => _identify(p.id)} findSelf={() => setFindingMe(true)} />
+      )}
       {error && (
         <p role="alert" className="not-found">{error}</p>
       )}

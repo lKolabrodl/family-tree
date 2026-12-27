@@ -1,4 +1,5 @@
 import {fullName, generations, years, type Branch, type Person, type Profile, type SearchResult, type Tree} from './tree.ts';
+import {kinship} from './kinship.ts';
 import {filterBranch, surnameGroups, surnameKey, surnameLookup, surnameNumbers} from './surnames.ts';
 
 const clean = (s: string) => s.toLowerCase().replaceAll('ё', 'е').trim();
@@ -97,7 +98,8 @@ export function library(tree: Tree) {
     };
   }
   const person = (id: string): Person | undefined => people[id];
-  return {branch, profile, person, search, families, allSurnames, defaultSurnames, total, contact: tree.contact};
+  const relation = (from: string, to: string) => kinship(people, from, to);
+  return {branch, profile, person, relation, search, families, allSurnames, defaultSurnames, total, contact: tree.contact};
 }
 
 export type Library = ReturnType<typeof library>;

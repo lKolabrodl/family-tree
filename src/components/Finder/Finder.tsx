@@ -7,20 +7,22 @@ import './Finder.scss';
 interface IFinderProps {
   readonly archive: Library;
   readonly choose: (id: string) => void;
+  readonly title?: string;
 }
 
-export const Finder: React.FC<IFinderProps> = ({choose, archive}) => {
+export const Finder: React.FC<IFinderProps> = ({choose, archive, title = 'Выбрать человека'}) => {
   const [query, setQuery] = useState<string>('');
   const [limit, setLimit] = useState<number>(30);
   const found = archive.search(query, limit);
 
   return (
     <>
-      <h2 id="modal-title">Выбрать человека</h2>
+      <h2 id="modal-title">{title}</h2>
       <label className="field">
         <Search size={18} />
         <input
           type="search"
+          autoFocus
           aria-label="Поиск по семье"
           placeholder="Имя, фамилия или год"
           value={query}
