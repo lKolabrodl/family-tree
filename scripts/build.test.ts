@@ -82,7 +82,7 @@ test('Анкета имеет приоритет над историей, а с�
   assert.equal(JSON.parse((await get(people.q.detail)).toString()).awards, undefined);
 });
 
-test('Значки императорских наград учитывают степень, надпись, мечи и бант', async t => {
+test('Каталог различает награды по названию, стране, степени и отличительным признакам', async t => {
   const {dir, build, get, tree} = await fixture(t);
   const cases: [string, string?][] = [
     ['Орден Святого Станислава 3-й степени', 'stanislav-3'],
@@ -104,6 +104,14 @@ test('Значки императорских наград учитывают с
     ['Орден Святого Станислава III степени с мечами и бантом'],
     ['Орден Святого Владимира IV степени с бантом'],
     ['Орден Святой Анны III степени с мечами'],
+    ['Нагрудный знак «Отличник здравоохранения»', 'healthcare-excellence'],
+    ['Отличник здравоохранения', 'healthcare-excellence'],
+    ['Почётное звание «Заслуженный врач Российской Федерации»', 'honored-doctor'],
+    ['Почетное звание «Заслуженный врач РФ»', 'honored-doctor'],
+    ['Заслуженный врач России', 'honored-doctor'],
+    ['Отличник здравоохранения СССР'],
+    ['Заслуженный врач РСФСР'],
+    ['Заслуженный работник здравоохранения Российской Федерации'],
   ];
   const awards = cases.map(([name]) => ({name, reason: 'Личная запись', link: 'https://example.org/archive'}));
   await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'p', firstName: 'Иван', awards}]}));
