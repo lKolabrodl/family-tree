@@ -58,10 +58,27 @@ test('различает общих родителей и неполные да�
   assert.equal(check(person('child', undefined, 'dad')), 'Брат или сестра');
 });
 
-test('не считает родителей одного ребёнка кровными родственниками и не предполагает брак', () => {
-  assert.equal(find('mom', 'dad')?.title, 'Ваш партнёр');
+test('называет мужа и жену в карточках и цепочках родства', () => {
+  assert.equal(find('mom', 'dad')?.title, 'Ваш муж');
+  assert.equal(find('dad', 'mom')?.title, 'Ваша жена');
   assert.deepEqual(find('dad', 'grandpa')?.path.map(p => p.id), ['dad', 'mom', 'grandpa']);
-  assert.equal(find('dad', 'grandpa')?.title, 'Отец вашей партнёрши');
+  assert.equal(find('dad', 'grandpa')?.title, 'Отец вашей жены');
+  const family = {
+    ...people,
+    dad: {...people.dad, mother: 'other'},
+    other: {...people.other, children: ['dad']},
+    grandpa: {...people.grandpa, children: ['mom']},
+  };
+  assert.equal(kinship(family, 'mom', 'other')?.title, 'Мать вашего мужа');
+  const wife = kinship(family, 'other', 'mom')!;
+  const husband = kinship(family, 'grandpa', 'dad')!;
+  assert.equal(wife.title, 'Жена вашего сына');
+  assert.equal(husband.title, 'Муж вашей дочери');
+  assert.equal(stepLabel(wife.path, 2), 'Его жена');
+  assert.equal(stepLabel(husband.path, 2), 'Её муж');
+});
+
+test('отличает детей от людей без известной связи', () => {
   assert.equal(find('mom', 'me')?.title, 'Ваша дочь');
   assert.equal(find('me', 'other'), undefined);
   assert.equal(find('missing', 'me'), undefined);

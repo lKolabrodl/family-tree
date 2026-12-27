@@ -58,14 +58,14 @@ function role(from: Person, to: Person) {
   if (from.father === to.id) return 'отец';
   if (from.mother === to.id) return 'мать';
   if (to.father === from.id || to.mother === from.id) return byGender(to, 'сын', 'дочь', 'ребёнок');
-  return byGender(to, 'партнёр', 'партнёрша', 'пара');
+  return byGender(to, 'муж', 'жена', 'пара');
 }
 
 export function stepLabel(path: Person[], index: number) {
   if (!index) return 'Вы';
   const from = path[index - 1];
   const name = role(from, path[index]);
-  if (index === 1) return (['мать', 'дочь', 'партнёрша', 'пара'].includes(name) ? 'Ваша ' : 'Ваш ') + name;
+  if (index === 1) return (['мать', 'дочь', 'жена', 'пара'].includes(name) ? 'Ваша ' : 'Ваш ') + name;
   return byGender(from, 'Его ', 'Её ', '') + name;
 }
 
@@ -74,10 +74,10 @@ function familyTitle(path: Person[]) {
   const [me, middle, last] = path;
   if (path.length === 3 && me.partners?.includes(middle.id) && middle.gender) {
     const name = role(middle, last);
-    return name[0].toUpperCase() + name.slice(1) + (middle.gender === 'female' ? ' вашей партнёрши' : ' вашего партнёра');
+    return name[0].toUpperCase() + name.slice(1) + (middle.gender === 'female' ? ' вашей жены' : ' вашего мужа');
   }
   if (path.length === 3 && middle.partners?.includes(last.id)) {
-    const name = byGender(last, 'Партнёр', 'Партнёрша', 'Пара');
+    const name = byGender(last, 'Муж', 'Жена', 'Пара');
     if (me.father === middle.id) return name + ' вашего отца';
     if (me.mother === middle.id) return name + ' вашей матери';
     if (middle.father === me.id || middle.mother === me.id) {

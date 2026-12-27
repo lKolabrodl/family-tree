@@ -72,7 +72,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   const groups: [string, Person[]][] = [
     ['Родители', detail.parents],
     ['Братья и сёстры', detail.siblings],
-    ['Пара', detail.partners],
+    [spouseHeading(detail.partners), detail.partners],
     ['Дети', detail.children],
   ];
 
@@ -131,5 +131,12 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
     </>
   );
 };
+
+function spouseHeading(spouses: Person[]): string {
+  if (spouses.length !== 1) return 'Супруги';
+  if (spouses[0].gender === 'male') return 'Муж';
+  if (spouses[0].gender === 'female') return 'Жена';
+  return 'Пара';
+}
 
 const Story = lazy(() => import('../Story/Story'));

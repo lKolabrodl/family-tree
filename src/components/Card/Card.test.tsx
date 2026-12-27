@@ -2,8 +2,24 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Card} from './Card';
+import {library} from '../../library';
 import {fetchMock, respondWith} from '../../load.mock';
-import {anna, archive, profile} from '../testFixtures';
+import {anna, archive, ivan, profile, tree, vera} from '../testFixtures';
+
+test('показывает мужа и жену в разделе родных и в подписи о родстве', () => {
+  const data = library({...tree, people: {
+    anna,
+    ivan: {...ivan, gender: 'male', partners: ['vera']},
+    vera: {...vera, gender: 'female', partners: ['ivan']},
+  }});
+  const props = {archive: data, choose: jest.fn(), follow: jest.fn(), identify: jest.fn()};
+  const {rerender} = render(<Card {...props} p={ivan} me={vera} />);
+  expect(screen.getByRole('heading', {name: 'Жена'})).toBeInTheDocument();
+  expect(screen.getByText('Ваш муж')).toBeInTheDocument();
+  rerender(<Card {...props} p={vera} me={ivan} />);
+  expect(screen.getByRole('heading', {name: 'Муж'})).toBeInTheDocument();
+  expect(screen.getByText('Ваша жена')).toBeInTheDocument();
+});
 
 test('различает переход к родственнику и открытие дерева выбранного человека', async () => {
   const choose = jest.fn();
