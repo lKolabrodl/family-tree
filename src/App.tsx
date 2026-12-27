@@ -214,11 +214,7 @@ export const App: React.FC = () => {
           ) : panel === 'families' ? (
             <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_find} />
           ) : (
-            <Card
-              archive={archive} p={panel} choose={_choose} follow={_openCard}
-              showMap={hasPlace(panel) && archive.places ? () => _changeView(true, panel.id) : undefined}
-              me={meId ? archive.person(meId) : undefined} identify={_identify}
-            />
+            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} me={meId ? archive.person(meId) : undefined} identify={_identify} />
           )}
         </Dialog>
       )}

@@ -1,5 +1,5 @@
 import React, {lazy, Suspense, useState, useEffect} from 'react';
-import {MapPin, TreeDeciduous} from 'lucide-react';
+import {TreeDeciduous} from 'lucide-react';
 import {fullName, type IPerson, type IDetail} from '../../utils/tree';
 import {lifeDates} from '../../utils/date';
 import {get} from '../../api/load';
@@ -19,13 +19,12 @@ interface ICardProps {
   readonly p: IPerson;
   readonly archive: ILibrary;
   readonly me?: IPerson;
-  readonly showMap?: () => void; // *Показывает города человека на карте.*
   readonly identify: (id?: string) => void; // *Выбирает человека для расчёта родства или сбрасывает выбор.*
   readonly choose: (id: string) => void; // *Показывает дерево выбранного человека.*
   readonly follow: (person: IPerson) => void; // *Открывает карточку родственника без смены корня дерева.*
 }
 
-export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, identify, showMap}) => {
+export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, identify}) => {
   const [findingMe, setFindingMe] = useState<boolean>(false);
   const [index, select] = useState<number>(0);
   const [expanded, expand] = useState<boolean>(false);
@@ -92,9 +91,6 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
         {!compact && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
         {dates && <p className="profile-dates">{dates}</p>}
         {!compact && p.birthPlace && archive.places?.[p.birthPlace] && <p>Место рождения — {archive.places[p.birthPlace].name}</p>}
-        {!compact && showMap && (
-          <button className="profile-map" onClick={showMap}><MapPin size={16} />Показать на карте</button>
-        )}
         {awards.length > 0 && <AwardBadges awards={awards} />}
       </div>
       <div className="profile-actions">
