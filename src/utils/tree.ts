@@ -68,7 +68,8 @@ export type IAward = {
   name: string;
   reason?: string;
   date?: number | string; // *Год числом или полная дата награждения строкой.*
-  icon?: string;
+  icon?: string; // *Маленький значок в карточке и в списке наград.*
+  image?: string; // *Отдельное изображение для просмотра крупным планом.*
   hint?: string;
   documents?: IPicture[];
   documentLabel?: string;

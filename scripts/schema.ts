@@ -30,12 +30,12 @@ const date = z
   .overwrite(value => value.replace(/\b\d(?=\.)/g, '0$&'))
   .refine(value => calendarDate.safeParse(isoDate(value)).success, 'Проверь, существует ли такая дата');
 // В анкете храним имя без пути. Папку photos определяем по семье, где объявлен человек.
-const photo = z
+export const photo = z
   .string()
   .max(200)
   .regex(
     /^[\p{L}\p{N}_ -]+\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$/u,
-    'Укажи имя файла из photos с расширением jpg, jpeg, png, webp или avif',
+    'Укажи имя файла без пути с расширением jpg, jpeg, png, webp или avif',
   );
 const picture = z.union([
   photo,
@@ -47,6 +47,7 @@ const award = z.strictObject({
   reason: z.string().trim().min(1).optional().describe('За что вручена награда. Текст подсказки.'),
   date: z.union([date, year]).optional().describe('Дата награждения в формате ДД.ММ.ГГГГ или год числом'),
   icon: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[sS][vV][gG]$/u).optional().describe('Имя SVG-файла в общей папке awards'),
+  image: photo.optional().describe('Крупное изображение из awards/image. Если имя совпадает с именем значка до расширения, файл подбирается автоматически.'),
   document: z.union([picture, z.array(picture).min(1)]).optional()
     .describe('Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.'),
   documentLabel: z.string().trim().min(1).max(40).optional().describe('Подпись кнопки документа, например «Приказ» или «Книга памяти».'),

@@ -2,7 +2,7 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join} from 'node:path';
 import {album, mediaPath, readTree, type source} from './data.ts';
 import {digest, imageBuilder} from './images.ts';
-import {prepareAwards, storyAwards} from './awards.ts';
+import {awardImages, prepareAwards, storyAwards} from './awards.ts';
 import type {IAward, IPerson, IPicture, ITree} from '../src/utils/tree.ts';
 import {surnameNumbers} from '../src/utils/surnames.ts';
 
@@ -66,6 +66,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
   await mkdir(join(output, 'media'), {recursive: true});
   await mkdir(join(output, 'profiles'), {recursive: true});
   const image = imageBuilder(join(output, 'media'), join(previous, 'media'));
+  const illustrations = await awardImages(storage.dir);
   const records = Object.values(archive.people);
   // Одновременно обрабатываем до четырёх анкет, чтобы ограничить расход памяти на декодирование.
   // allSettled ждёт и остальные записи при ошибке, иначе удаление временной папки может прервать запись файлов.
@@ -104,7 +105,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
           }
           // Явный пустой массив отключает автоматический поиск наград в тексте истории.
           const entries = p.awards ?? storyAwards(story ?? '');
-          if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image);
+          if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image, illustrations);
           if (awards?.length) person.awardCount = awards.length;
           for (const item of album(p)) {
             const path = await mediaPath(storage.dir, 'photos', item.file, p.folder);

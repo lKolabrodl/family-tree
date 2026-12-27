@@ -47,10 +47,10 @@ test('Карточка получает награды из списка в ис
   await build();
   const person = (await tree()).people.p;
   const detail = JSON.parse((await get(person.detail)).toString());
-  assert.deepEqual(detail.awards, [
-    {name: 'Медаль «За отвагу»', date: '01.05.1945', icon: '/assets/awards/courage.svg', hint: 'За отвагу'},
-    {name: 'Орден'},
-  ]);
+  const {image, ...medal} = detail.awards[0];
+  assert.match(image, /^\/assets\/awards\/image\/courage\./);
+  assert.deepEqual(medal, {name: 'Медаль «За отвагу»', date: '01.05.1945', icon: '/assets/awards/courage.svg', hint: 'За отвагу'});
+  assert.deepEqual(detail.awards.slice(1), [{name: 'Орден'}]);
   assert.equal(detail.story, description);
   assert.equal(person.awardCount, 2);
   assert.equal(person.awards, undefined);
@@ -72,7 +72,9 @@ test('Анкета имеет приоритет над историей, а с�
   await build();
   const {people} = await tree();
   const detail = JSON.parse((await get(people.p.detail)).toString());
-  assert.deepEqual(detail.awards[0], {...awards[0], icon: '/assets/awards/war-2.svg'});
+  const {image, ...order} = detail.awards[0];
+  assert.match(image, /^\/assets\/awards\/image\/war-2\./);
+  assert.deepEqual(order, {...awards[0], icon: '/assets/awards/war-2.svg'});
   assert.equal(detail.awards[1].icon, '/assets/awards/war-1.svg');
   assert.deepEqual(detail.awards[2], awards[2]);
   assert.equal(detail.awards.length, 3);
@@ -119,7 +121,9 @@ test('Каталог различает награды по названию, с
   const detail = JSON.parse((await get((await tree()).people.p.detail)).toString());
   for (const [i, award] of awards.entries()) {
     const icon = cases[i][1];
-    assert.deepEqual(detail.awards[i], icon ? {...award, icon: '/assets/awards/' + icon + '.svg'} : award);
+    const {image, ...item} = detail.awards[i];
+    assert.deepEqual(item, icon ? {...award, icon: '/assets/awards/' + icon + '.svg'} : award);
+    if (icon) assert.ok(image.startsWith('/assets/awards/image/' + icon + '.')); else assert.equal(image, undefined);
   }
   for (const icon of new Set(cases.map(([, icon]) => icon))) {
     if (!icon) continue;
@@ -145,6 +149,35 @@ test('Награды работают без фото и истории, зна�
   assert.deepEqual(detail.awards, [{name: 'Диплом', date: 2011, reason: 'За вклад в краеведение', icon: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')}]);
   assert.deepEqual(detail.photos, []);
   await assert.rejects(get('/awards/Знак.svg'), {code: 'ENOENT'});
+});
+
+test('Для награды берётся одноимённый снимок, а явно указанное изображение имеет приоритет', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const folder = join(dir, 'awards', 'image');
+  await mkdir(folder, {recursive: true});
+  await writeFile(join(dir, 'awards', 'Знак.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle r="8" cx="16" cy="16"/></svg>');
+  const awards = [
+    {name: 'Диплом', icon: 'Знак.svg'},
+    {name: 'Медаль «За отвагу»'},
+    {name: 'Медаль «За отвагу»', image: 'Знак.PNG'},
+    {name: 'Личная награда', image: 'courage.jpg'},
+  ];
+  await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'p', firstName: 'Иван', awards}]}));
+  await assert.rejects(build(), /Знак.PNG/);
+  await sharp({create: {width: 550, height: 900, channels: 3, background: '#abc'}}).png().toFile(join(folder, 'Знак.PNG'));
+  await sharp({create: {width: 450, height: 780, channels: 3, background: '#def'}}).jpeg().toFile(join(folder, 'courage.jpg'));
+  await build();
+  const detail = JSON.parse((await get((await tree()).people.p.detail)).toString());
+  const [custom, standard, explicit, single] = detail.awards;
+  assert.match(custom.icon, /^data:image\/svg\+xml/);
+  assert.equal((await sharp(await get(custom.image)).metadata()).height, 900);
+  assert.equal(standard.icon, '/assets/awards/courage.svg');
+  assert.equal((await sharp(await get(standard.image)).metadata()).height, 780);
+  assert.equal(explicit.image, custom.image);
+  assert.equal(explicit.icon, standard.icon);
+  assert.equal(single.image, standard.image);
+  assert.notEqual(single.icon, single.image);
+  assert.deepEqual(detail.photos, []);
 });
 
 test('Снимок наградного листа берётся из photos семьи и открывается отдельно от альбома', async t => {
@@ -186,7 +219,7 @@ test('Снимок наградного листа берётся из photos с
 
 test('Наградной лист не допускает выхода из photos и ссылок с небезопасными схемами', async t => {
   const {dir, build} = await fixture(t);
-  for (const fields of [{document: '../other.jpg'}, {document: 'x.svg'}, {link: 'javascript:alert(1)'}, {link: 'file:///path'}, {link: '/path'}]) {
+  for (const fields of [{document: '../other.jpg'}, {image: '../other.jpg'}, {image: 'https://example.org/a.jpg'}, {document: 'x.svg'}, {link: 'javascript:alert(1)'}, {link: 'file:///path'}, {link: '/path'}]) {
     const awards = [{name: 'Медаль', ...fields}];
     await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{id: 'ivan', firstName: 'Иван', awards}]}));
     await assert.rejects(build());

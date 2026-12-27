@@ -195,7 +195,7 @@ export async function readTree({dir}: ReturnType<typeof source>): Promise<IArchi
  * @returns Абсолютный путь к существующему файлу.
  * @throws Если файл отсутствует, находится вне ожидаемой папки или имеет другое имя.
  */
-export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awards', name: string, familyDir = '') {
+export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awards' | 'awards/image', name: string, familyDir = '') {
   const root = join(await realpath(dir), familyDir, folder);
   // Сравниваем путь после раскрытия ссылок, чтобы подмена файла ссылкой не сменила источник.
   const real = await realpath(join(root, name));

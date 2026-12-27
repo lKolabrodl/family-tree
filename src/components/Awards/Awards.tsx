@@ -11,9 +11,16 @@ interface IAwardsProps {
 
 export const AwardBadges: React.FC<IAwardsProps> = ({awards}) => {
   const [active, setActive] = useState<number | null>(null);
+  const [opened, setOpened] = useState<IAward | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const tooltip = useId();
   const tip = useRef<HTMLSpanElement>(null);
+
+  const _show = (award: IAward, index: number): void => {
+    if (!award.image) return setActive(index);
+    setActive(null);
+    setOpened(award);
+  };
 
   useLayoutEffect(() => {
     const el = tip.current;
@@ -48,16 +55,18 @@ export const AwardBadges: React.FC<IAwardsProps> = ({awards}) => {
           type="button"
           aria-label={award.name}
           aria-describedby={active === i ? tooltip : undefined}
+          aria-haspopup={award.image ? 'dialog' : undefined}
           onPointerEnter={e => { if (e.pointerType === 'mouse') setActive(i); }}
           onPointerLeave={e => { if (e.pointerType === 'mouse') setActive(null); }}
           onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setActive(i); }}
           onBlur={() => setActive(null)}
-          onClick={() => setActive(i)}
+          onClick={() => _show(award, i)}
         >
           <AwardIcon award={award} />
           {active === i && <span id={tooltip} ref={tip} role="tooltip">{award.reason ?? award.hint ?? award.name}</span>}
         </button>
       ))}
+      {opened && <AwardViewer award={opened} close={() => setOpened(null)} />}
     </div>
   );
 };
@@ -94,20 +103,42 @@ const AwardIcon: React.FC<IAwardProps> = ({award}) => {
 
 const AwardImage: React.FC<IAwardProps> = ({award}) => {
   const [opened, setOpened] = useState<boolean>(false);
-  if (!award.icon) return <AwardIcon award={award} />;
+  if (!award.image && !award.icon) return <AwardIcon award={award} />;
 
   return (
     <>
       <button className="award-image" type="button" aria-label={'Рассмотреть — ' + award.name} aria-haspopup="dialog" onClick={() => setOpened(true)}>
         <AwardIcon award={award} />
       </button>
-      {opened && (
-        <LightboxFrame title={award.name} closeLabel="Закрыть награду" close={() => setOpened(false)}>
-          <img className="award-large" src={award.icon} alt={award.name} />
-          <div className="caption">{award.name}</div>
-        </LightboxFrame>
-      )}
+      {opened && <AwardViewer award={award} close={() => setOpened(false)} />}
     </>
+  );
+};
+
+interface IAwardViewerProps extends IAwardProps {
+  readonly close: () => void;
+}
+
+const AwardViewer: React.FC<IAwardViewerProps> = ({award, close}) => {
+  const [src, setSrc] = useState<string | undefined>(award.image ?? award.icon);
+  const title = award.name.replace(/[«»"“”]/g, '').replace(/\s+/g, ' ');
+  const description = award.reason ?? (award.hint && !title.includes(award.hint) ? award.hint : undefined);
+  const sample = src?.match(/^\/assets\/awards\/image\/([^/]+)\.[^.]+$/)?.[1];
+  const _fallback = (): void => setSrc(src === award.icon ? undefined : award.icon);
+
+  return (
+    <LightboxFrame title={award.name} closeLabel="Закрыть награду" close={close}>
+      {src ? (
+        <img className={src === award.image ? 'award-large award-photo' : 'award-large'} src={src} alt={award.name} onError={_fallback} />
+      ) : (
+        <div role="alert">Не удалось загрузить изображение награды.</div>
+      )}
+      <div className="caption award-caption">
+        {award.name}
+        {description && description !== award.name && <span>{description}</span>}
+        {sample && <a href={'/assets/awards/sources.html#' + sample} target="_blank" rel="noreferrer">Образец из каталога</a>}
+      </div>
+    </LightboxFrame>
   );
 };
 

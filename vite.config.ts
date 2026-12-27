@@ -7,6 +7,7 @@ import {buildArchive} from './scripts/prepare.ts';
 function watchArchive(): Plugin {
   const storage = source();
   const dir = normalizePath(storage.dir) + '/';
+  const awardImages = normalizePath(join(baseDir, 'assets', 'awards', 'image')) + '/';
   const output = join(baseDir, '.family-dev');
   const build = () => buildArchive(storage, join(output, 'archive'));
   return {
@@ -22,7 +23,8 @@ function watchArchive(): Plugin {
       let queue = Promise.resolve();
       server.watcher.add(storage.dir);
       server.watcher.on('all', (_, path) => {
-        if (!normalizePath(path).startsWith(dir)) return;
+        const file = normalizePath(path);
+        if (!file.startsWith(dir) && !file.startsWith(awardImages)) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
           queue = queue

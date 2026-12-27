@@ -1,7 +1,8 @@
-import {readFile} from 'node:fs/promises';
+import {readdir, readFile} from 'node:fs/promises';
+import {join, parse} from 'node:path';
 import sharp from 'sharp';
-import {mediaPath, pictures} from './data.ts';
-import type {IAwardEntry} from './schema.ts';
+import {baseDir, mediaPath, pictures} from './data.ts';
+import {photo, type IAwardEntry} from './schema.ts';
 import type {imageBuilder} from './images.ts';
 import type {IAward} from '../src/utils/tree.ts';
 
@@ -32,6 +33,29 @@ const catalogue: [RegExp, string, string?][] = [
   [/^(?:нагрудный знак )?отличник здравоохранения(?: (?:российской федерации|россии|рф))?$/, 'healthcare-excellence'],
   [/^(?:поч[её]тное звание )?заслуженный врач (?:российской федерации|россии|рф)$/, 'honored-doctor'],
 ];
+
+/** Собирает имена один раз за сборку. Браузеру не придётся запрашивать разные расширения наугад. */
+async function imageIndex(folder: string) {
+  const files = new Map<string, string>();
+  const entries = await readdir(folder, {withFileTypes: true}).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  for (const entry of entries) {
+    if (!entry.isFile() || !photo.safeParse(entry.name).success) continue;
+    const key = parse(entry.name).name;
+    if (files.has(key)) throw new Error(folder + ': оставь одно изображение награды — ' + files.get(key) + ' или ' + entry.name);
+    files.set(key, entry.name);
+  }
+  return files;
+}
+
+/** Крупные изображения из семейного архива имеют приоритет над образцами из каталога. */
+export async function awardImages(dir: string) {
+  const builtin = await imageIndex(join(baseDir, 'assets', 'awards', 'image'));
+  const custom = await imageIndex(join(dir, 'awards', 'image'));
+  return {builtin, custom};
+}
 
 /**
  * Ищет встроенный значок по названию награды. Исходное написание остаётся в карточке.
@@ -78,13 +102,37 @@ export function storyAwards(story: string): IAwardEntry[] {
  * @param folder Папка семьи, где находятся фотографии и сканы владельца награды.
  * @param awards Записи из анкеты или списка в истории.
  * @param image Обработчик изображений текущей сборки.
- * @returns Записи с адресами значков, миниатюрами и полными изображениями документов.
+ * @param images Файлы для крупного просмотра по имени значка без расширения.
+ * @returns Записи с адресами значков, крупных изображений и страниц документов.
  * @throws Если файл не найден, повреждён или пользовательский значок имеет другой формат.
  */
-export async function prepareAwards(dir: string, folder: string | undefined, awards: IAwardEntry[], image: ReturnType<typeof imageBuilder>): Promise<IAward[]> {
+export async function prepareAwards(
+  dir: string, folder: string | undefined, awards: IAwardEntry[], image: ReturnType<typeof imageBuilder>,
+  images?: Awaited<ReturnType<typeof awardImages>>,
+): Promise<IAward[]> {
+  const {builtin, custom} = images ?? await awardImages(dir);
   const result: IAward[] = [];
-  for (const {document, ...entry} of awards) {
-    const award: IAward = entry;
+  for (const {document, icon, image: file, ...entry} of awards) {
+    const award: IAward = icon ? entry : identify(entry);
+    const key = parse(icon ?? award.icon ?? '').name;
+    if (icon) {
+      const path = await mediaPath(dir, 'awards', icon);
+      const bytes = await readFile(path);
+      const metadata = await sharp(bytes).metadata();
+      if (metadata.format !== 'svg') throw new Error(icon + ': нужен рисунок SVG');
+      // Разметка из архива не вставляется в DOM.
+      award.icon = 'data:image/svg+xml;base64,' + bytes.toString('base64');
+    }
+    const original = file ?? custom.get(key);
+    const sample = builtin.get(key);
+    if (original) {
+      const path = await mediaPath(dir, 'awards/image', original);
+      const picture = await image(path, 'large');
+      award.image = picture.url;
+      award.icon ??= picture.thumbnail;
+    } else if (sample && !icon) {
+      award.image = '/assets/awards/image/' + sample;
+    }
     if (document) {
       award.documents = [];
       for (const page of pictures(document)) {
@@ -92,17 +140,7 @@ export async function prepareAwards(dir: string, folder: string | undefined, awa
         award.documents.push({...page, ...await image(path, 'document')});
       }
     }
-    if (!award.icon) {
-      result.push(identify(award));
-      continue;
-    }
-    const path = await mediaPath(dir, 'awards', award.icon);
-    const bytes = await readFile(path);
-    // Проверяем содержимое файла, поскольку расширение .svg само по себе не подтверждает формат.
-    const metadata = await sharp(bytes).metadata();
-    if (metadata.format !== 'svg') throw new Error(award.icon + ': нужен рисунок SVG');
-    // Отображаем через img. Разметка из архива не вставляется в DOM.
-    result.push({...award, icon: 'data:image/svg+xml;base64,' + bytes.toString('base64')});
+    result.push(award);
   }
   return result;
 }

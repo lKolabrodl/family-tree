@@ -120,6 +120,12 @@
                     "maxLength": 200,
                     "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
                   },
+                  "image": {
+                    "description": "Крупное изображение из awards/image. Если имя совпадает с именем значка до расширения, файл подбирается автоматически.",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
+                  },
                   "document": {
                     "description": "Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.",
                     "anyOf": [
@@ -371,6 +377,12 @@
                     "type": "string",
                     "maxLength": 200,
                     "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
+                  },
+                  "image": {
+                    "description": "Крупное изображение из awards/image. Если имя совпадает с именем значка до расширения, файл подбирается автоматически.",
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
                   },
                   "document": {
                     "description": "Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.",
@@ -625,6 +637,12 @@
                       "type": "string",
                       "maxLength": 200,
                       "pattern": "^[\\p{L}\\p{N}_ -]+\\.[sS][vV][gG]$"
+                    },
+                    "image": {
+                      "description": "Крупное изображение из awards/image. Если имя совпадает с именем значка до расширения, файл подбирается автоматически.",
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^[\\p{L}\\p{N}_ -]+\\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$"
                     },
                     "document": {
                       "description": "Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.",

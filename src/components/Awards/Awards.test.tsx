@@ -39,6 +39,28 @@ test('показывает сведения о награде, источник�
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('в карточке и списке загружает отдельное изображение только после нажатия на значок', async () => {
+  const user = userEvent.setup();
+  const item = {...award, image: '/assets/awards/image/medal.jpg'};
+  render(<><AwardBadges awards={[item]} /><AwardList awards={[item]} /></>);
+  for (const name of ['Медаль', 'Рассмотреть — Медаль']) {
+    const trigger = screen.getByRole('button', {name});
+    expect(trigger.querySelector('img')).toHaveAttribute('src', award.icon);
+    expect(document.querySelector('img[src="' + item.image + '"]')).toBeNull();
+    await user.click(trigger);
+    const large = screen.getByRole('img', {name: 'Медаль'});
+    expect(large).toHaveAttribute('src', item.image);
+    expect(screen.getByRole('dialog')).toHaveTextContent(award.reason);
+    expect(screen.getByRole('link', {name: 'Образец из каталога'})).toHaveAttribute('href', '/assets/awards/sources.html#medal');
+    fireEvent.error(large);
+    expect(large).toHaveAttribute('src', award.icon);
+    expect(screen.queryByRole('link', {name: 'Образец из каталога'})).not.toBeInTheDocument();
+    fireEvent.error(large);
+    expect(screen.getByRole('alert')).toHaveTextContent('Не удалось загрузить изображение');
+    await user.click(screen.getByRole('button', {name: 'Закрыть награду'}));
+  }
+});
+
 test('масштабирует документ и позволяет перелистнуть страницу с ошибкой', async () => {
   render(<AwardList awards={[award]} />);
   await userEvent.click(screen.getByRole('button', {name: 'Фото — Грамота — Медаль'}));

@@ -80,15 +80,17 @@ async function run() {
     const files = new Set(album(p).map(item => item.file));
     const avatar = p.avatar ?? p.photo;
     if (avatar) files.add(avatar);
-    for (const {icon, document} of p.awards ?? []) {
+    for (const {icon, image, document} of p.awards ?? []) {
       for (const page of pictures(document)) {
         files.add(page.file);
       }
-      if (!icon) continue;
-      try {
-        await mediaPath(storage.dir, 'awards', icon);
-      } catch {
-        missing.push(p.id + ': проверь файл ' + join('awards', icon));
+      for (const [folder, file] of [['awards', icon], ['awards/image', image]] as const) {
+        if (!file) continue;
+        try {
+          await mediaPath(storage.dir, folder, file);
+        } catch {
+          missing.push(p.id + ': проверь файл ' + join(folder, file));
+        }
       }
     }
     for (const file of files) {

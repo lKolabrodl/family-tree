@@ -22,9 +22,10 @@ test('Текст о наградах без отдельного списка н
 test('Распознавание значка сохраняет написание награды и отдаёт приоритет личной формулировке', async () => {
   const name = 'Медаль «Ветеран   труда»';
   const awards = await prepareAwards('', undefined, [{name}, {name, reason: 'Личная запись'}, {name: 'Почётный знак'}],
-    async () => assert.fail('Для наград без документов обработчик изображений не нужен'));
+    async () => assert.fail('Для встроенных изображений обработчик не нужен'));
   assert.equal(awards[0].name, name);
   assert.equal(awards[0].icon, '/assets/awards/veteran.svg');
+  assert.match(awards[0].image!, /^\/assets\/awards\/image\/veteran\.(jpg|jpeg|png|webp|avif)$/i);
   assert.ok(awards[0].hint);
   assert.equal(awards[1].reason, 'Личная запись');
   assert.equal(awards[1].hint, undefined);

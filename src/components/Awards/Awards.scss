@@ -17,12 +17,12 @@
   width: 100%;
   margin: 8px 0 -7px;
 
-  button {
+  > button {
     width: 44px;
     height: 44px;
     border-radius: 50%;
   }
-  button:is(:hover, :focus-visible, [aria-describedby]) .award-icon {
+  > button:is(:hover, :focus-visible, [aria-describedby]) .award-icon {
     outline: 1.5px solid var(--green);
     outline-offset: 2px;
   }
@@ -82,7 +82,22 @@
   height: min(65dvh, 430px);
   object-fit: contain;
 }
-.award-large + .caption { text-align: center; }
+.award-photo {
+  width: auto;
+  height: auto;
+  max-width: 92vw;
+  max-height: min(74dvh, calc(95dvh - 140px));
+  border-radius: 12px;
+  background: #fff;
+}
+.lightbox .award-caption {
+  display: block;
+  text-align: center;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  span { display: block; margin-top: 4px; color: #e4e6d9; }
+  a { display: block; margin-top: 6px; font-size: 13px; color: #e4e6d9; text-underline-offset: 3px; }
+}
 .award-documents {
   grid-column: 2;
   display: flex;
