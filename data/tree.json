@@ -1,5 +1,6 @@
 {
   "$schema": "../schemas/tree.schema.json",
+  "placesFile": "places.example.json",
   "rootId": "belov-anna-belova",
   "families": [
     "belov/family.json",

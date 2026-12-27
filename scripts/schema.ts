@@ -68,6 +68,12 @@ const person = z.strictObject({
   deathDate: date.optional().describe('Дата смерти в формате ДД.ММ.ГГГГ'),
   birthYear: year.optional().describe('Год рождения, если полная дата неизвестна'),
   deathYear: year.optional().describe('Год смерти, если полная дата неизвестна'),
+  birthPlace: id.optional().describe('ID места рождения. Если список мест проживания пуст, на карте будет это место.'),
+  residences: z.array(z.strictObject({
+    city: id.describe('ID населённого пункта в справочнике мест'),
+    from: year.optional().describe('Первый год проживания, если известен'),
+    to: year.optional().describe('Последний год проживания, если известен'),
+  })).optional().describe('Города и годы проживания. Для возвращения в тот же город добавь ещё один период.'),
   description: z.string().trim().min(1).optional().describe('Описание. Можно использовать Markdown.'),
   awards: z.array(award).optional().describe('Награды в порядке отображения в карточке.'),
   descriptionFile: z
@@ -112,6 +118,18 @@ export type IEntry = z.infer<typeof person>;
 export const jsonSchema = () => z.toJSONSchema(familySchema, {target: 'draft-7'});
 
 const file = z.string().regex(/^[\p{L}\p{N}_ -]+\.json$/u);
+
+/** Общий справочник мест. Анкеты содержат только ID городов и годы проживания. */
+export const geography = z.strictObject({
+  $schema: z.string().optional(),
+  places: z.record(id, z.strictObject({
+    name,
+    region: name.optional().describe('Область или страна для различения одноимённых мест'),
+    lat: z.number().min(-85.05112878).max(85.05112878).describe('Широта в пределах проекции карты'),
+    lon: z.number().min(-180).max(180).describe('Долгота'),
+  })),
+});
+
 /** Анкета в папке семьи. Вместо ручного ID можно задать суффикс для различения тёзок. */
 export const directoryPerson = person.omit({id: true}).extend({
   $schema: z.string().optional(),
@@ -131,6 +149,7 @@ export const directoryFamily = z.strictObject({
 /** Содержимое tree.json со списком семей, необязательным корнем и настройками фамилий. */
 export const manifest = z.strictObject({
   $schema: z.string().optional(),
+  placesFile: z.string().regex(/^[\p{L}\p{N}_ -]+(?:\.[\p{L}\p{N}_-]+)*\.json$/u).optional().describe('Справочник городов рядом с tree.json'),
   rootId: id.optional().describe('ID человека, с которого начинается дерево. По умолчанию первый ребёнок.'),
   surnames: z.array(z.strictObject({
     name: name.describe('Название семьи в фильтре, например Беловы.'),
@@ -143,7 +162,7 @@ export const manifest = z.strictObject({
 export type IDirectoryPerson = z.infer<typeof directoryPerson>;
 
 /**
- * Готовит четыре схемы для редактора по именам файлов в каталоге schemas.
+ * Готовит схемы для редактора по именам файлов в каталоге schemas.
  * Проверки, требующие чтения других анкет или файлов, выполняются только при загрузке архива.
  */
 export const schemas = () => ({
@@ -151,4 +170,5 @@ export const schemas = () => ({
   'tree.schema.json': z.toJSONSchema(manifest, {target: 'draft-7'}),
   'directory-family.schema.json': z.toJSONSchema(directoryFamily, {target: 'draft-7'}),
   'person.schema.json': z.toJSONSchema(directoryPerson, {target: 'draft-7'}),
+  'places.schema.json': z.toJSONSchema(geography, {target: 'draft-7'}),
 });

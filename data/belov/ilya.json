@@ -4,5 +4,11 @@
   "gender": "male",
   "lastName": "Белов",
   "patronymic": "Олегович",
-  "birthYear": 1993
+  "birthYear": 1993,
+  "birthPlace": "moscow",
+  "residences": [
+    {"city": "moscow", "from": 1993, "to": 2011},
+    {"city": "petersburg", "from": 2011, "to": 2019},
+    {"city": "pushkin", "from": 2019}
+  ]
 }

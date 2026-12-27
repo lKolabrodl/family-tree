@@ -4,5 +4,10 @@
   "gender": "female",
   "lastName": "Соколова",
   "patronymic": "Глебовна",
-  "birthYear": 1949
+  "birthYear": 1949,
+  "birthPlace": "petrozavodsk",
+  "residences": [
+    {"city": "petrozavodsk", "from": 1949, "to": 1968},
+    {"city": "arkhangelsk", "from": 1968}
+  ]
 }

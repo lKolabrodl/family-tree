@@ -4,5 +4,6 @@
   "gender": "female",
   "lastName": "Жукова",
   "birthYear": 1922,
+  "birthPlace": "kirov",
   "deathYear": 2008
 }

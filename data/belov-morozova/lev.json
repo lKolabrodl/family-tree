@@ -5,5 +5,10 @@
   "lastName": "Белов",
   "patronymic": "Яковлевич",
   "birthDate": "12.03.1944",
+  "birthPlace": "ustyug",
+  "residences": [
+    {"city": "ustyug", "from": 1944, "to": 1963},
+    {"city": "vologda", "from": 1963, "to": 2017}
+  ],
   "deathDate": "08.11.2017"
 }

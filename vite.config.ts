@@ -49,7 +49,7 @@ export default defineConfig(({command, isPreview}) => ({
   server: {
     host: '127.0.0.1',
     watch: {ignored: ['**/.family-dev/**', '**/.family-build-*/**']},
-    fs: {allow: ['index.html', 'src', 'assets/avatars', 'assets/awards', 'assets/icons', 'node_modules', '.family-dev/archive']},
+    fs: {allow: ['index.html', 'src', 'assets/avatars', 'assets/awards', 'assets/icons', 'assets/map', 'node_modules', '.family-dev/archive']},
   },
   preview: {host: '127.0.0.1'},
 }));

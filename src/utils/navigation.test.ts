@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MAX_GENERATIONS} from './tree.ts';
 import {Library} from './library.ts';
-import {initialSelection, isStartView, requestedDepth, treeUrl} from './navigation.ts';
+import {initialSelection, isStartView, requestedDepth, treeUrl, viewUrl} from './navigation.ts';
 
 const archive = {defaultSurnames: new Set([1, 4])};
 const home = new URL('https://example.org/tree/');
@@ -13,6 +13,15 @@ test('Переход к человеку сохраняет исходный URL
   const next = treeUrl(current, 'anna');
   assert.equal(current.href, home.href + original);
   assert.equal(next.href, home.href + '?tag=a&tag=b#anna');
+});
+
+test('Карта сохраняет корень и глубину дерева, общая карта сбрасывает выбор человека', () => {
+  const start = new URL('?depth=4&card=anna#ivan', home);
+  const personal = viewUrl(start, true, 'anna');
+  assert.equal(personal.href, home.href + '?depth=4&view=map&person=anna#ivan');
+  assert.equal(viewUrl(personal, true).href, home.href + '?depth=4&view=map#ivan');
+  assert.equal(viewUrl(personal, false).href, home.href + '?depth=4#ivan');
+  assert.equal(treeUrl(personal, 'anna').href, home.href + '#anna');
 });
 
 test('Явная глубина имеет приоритет на обеих границах допустимого диапазона', () => {

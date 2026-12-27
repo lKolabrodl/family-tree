@@ -19,6 +19,7 @@ if (process.argv.includes('--data')) {
   const {build} = await import('vite');
   await publish(output, async next => {
     await build({build: {outDir: next}});
+    await cp(join(baseDir, 'node_modules', 'leaflet', 'LICENSE'), join(next, 'assets', 'leaflet-license.txt'));
     // Пути к портретам и наградам формируются из данных. Vite не видит их среди статических импортов.
     for (const folder of ['avatars', 'awards']) {
       await cp(join(baseDir, 'assets', folder), join(next, 'assets', folder), {recursive: true});

@@ -8,13 +8,23 @@ type IDefaults = Pick<ILibrary, 'defaultSurnames'>;
  *
  * @param current Текущий адрес страницы. Исходный объект остаётся без изменений.
  * @param personId ID человека для размещения в центре дерева. Без ID открывается начальный вид.
- * @returns Новый URL без параметров карточки и глубины. Остальные параметры сохраняются.
+ * @returns Новый URL без параметров карты, карточки и глубины. Остальные параметры сохраняются.
  */
 export function treeUrl(current: URL, personId?: string): URL {
-  const next = new URL(current);
-  next.searchParams.delete('card');
+  const next = viewUrl(current, false);
   next.searchParams.delete('depth');
   next.hash = personId ?? '';
+  return next;
+}
+
+/** При смене режима сохраняем корень и глубину дерева, чтобы к ним можно было вернуться. */
+export function viewUrl(current: URL, map: boolean, personId?: string): URL {
+  const next = new URL(current);
+  next.searchParams.delete('card');
+  if (map) next.searchParams.set('view', 'map');
+  else if (next.searchParams.get('view') === 'map') next.searchParams.delete('view');
+  if (map && personId) next.searchParams.set('person', personId);
+  else if (map || current.searchParams.get('view') === 'map') next.searchParams.delete('person');
   return next;
 }
 

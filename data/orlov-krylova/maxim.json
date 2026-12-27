@@ -4,5 +4,6 @@
   "gender": "male",
   "lastName": "Орлов",
   "patronymic": "Павлович",
-  "birthYear": 2003
+  "birthYear": 2003,
+  "birthPlace": "vologda"
 }

@@ -4,5 +4,10 @@
   "gender": "female",
   "lastName": "Орлова",
   "patronymic": "Павловна",
-  "birthYear": 1999
+  "birthYear": 1999,
+  "birthPlace": "vologda",
+  "residences": [
+    {"city": "vologda", "from": 1999, "to": 2017},
+    {"city": "pushkin", "from": 2017}
+  ]
 }

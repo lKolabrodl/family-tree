@@ -4,5 +4,10 @@
   "gender": "male",
   "lastName": "Белов",
   "patronymic": "Львович",
-  "birthYear": 1970
+  "birthYear": 1970,
+  "birthPlace": "vologda",
+  "residences": [
+    {"city": "vologda", "from": 1970, "to": 1988},
+    {"city": "moscow", "from": 1988}
+  ]
 }

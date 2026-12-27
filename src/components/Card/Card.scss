@@ -35,6 +35,14 @@ h3 {
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
+.profile-map {
+  min-height: 36px;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--green);
+  &:hover { text-decoration: underline; }
+}
 .profile-actions {
   display: flex;
   flex-wrap: wrap;

@@ -4,5 +4,6 @@
   "gender": "male",
   "lastName": "Орлов",
   "birthYear": 1917,
+  "birthPlace": "onega",
   "deathYear": 2004
 }

@@ -6,6 +6,7 @@
 # New personal folders stay local. The original sample is part of the project.
 /data/*
 !/data/tree.json
+!/data/places.example.json
 !/data/belov/
 !/data/belov-fomina/
 !/data/belov-morozova/

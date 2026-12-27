@@ -4,5 +4,10 @@
   "gender": "female",
   "lastName": "Морозова",
   "patronymic": "Петровна",
-  "birthYear": 1947
+  "birthYear": 1947,
+  "birthPlace": "kirov",
+  "residences": [
+    {"city": "kirov", "from": 1947, "to": 1965},
+    {"city": "vologda", "from": 1965}
+  ]
 }

@@ -4,5 +4,6 @@
   "gender": "female",
   "lastName": "Мирова",
   "birthYear": 1921,
+  "birthPlace": "onega",
   "deathYear": 1996
 }

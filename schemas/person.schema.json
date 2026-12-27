@@ -56,6 +56,41 @@
       "minimum": 1,
       "maximum": 9999
     },
+    "birthPlace": {
+      "description": "ID места рождения. Если список мест проживания пуст, на карте будет это место.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$"
+    },
+    "residences": {
+      "description": "Города и годы проживания. Для возвращения в тот же город добавь ещё один период.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,383}$",
+            "description": "ID населённого пункта в справочнике мест"
+          },
+          "from": {
+            "description": "Первый год проживания, если известен",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "to": {
+            "description": "Последний год проживания, если известен",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "additionalProperties": false
+      }
+    },
     "description": {
       "description": "Описание. Можно использовать Markdown.",
       "type": "string",

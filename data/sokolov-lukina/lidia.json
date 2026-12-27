@@ -4,5 +4,6 @@
   "gender": "female",
   "lastName": "Лукина",
   "birthYear": 1924,
+  "birthPlace": "petrozavodsk",
   "deathYear": 2006
 }

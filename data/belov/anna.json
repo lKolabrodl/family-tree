@@ -5,6 +5,12 @@
   "lastName": "Белова",
   "patronymic": "Олеговна",
   "birthDate": "14.05.1996",
+  "birthPlace": "moscow",
+  "residences": [
+    {"city": "moscow", "from": 1996, "to": 2014},
+    {"city": "petersburg", "from": 2014, "to": 2020},
+    {"city": "petrozavodsk", "from": 2020}
+  ],
   "descriptionFile": "anna.md",
   "photos": [
     {

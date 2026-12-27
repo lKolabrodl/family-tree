@@ -4,5 +4,6 @@
   "gender": "male",
   "lastName": "Морозов",
   "birthYear": 1919,
+  "birthPlace": "kirov",
   "deathYear": 1999
 }

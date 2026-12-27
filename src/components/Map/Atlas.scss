@@ -1,0 +1,179 @@
+.atlas {
+  position: relative;
+  grid-area: 1 / 2;
+  isolation: isolate;
+  overflow: hidden;
+  background: #bddce0;
+}
+.atlas-land.leaflet-container {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  font: inherit;
+  outline-offset: -3px;
+}
+.atlas-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  pointer-events: none;
+  user-select: none;
+}
+.atlas-cluster {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  color: #fffef9;
+  background: #255448;
+  box-shadow: 0 0 0 5px #397a6338, 0 3px 8px #18392c40;
+  min-height: 41px;
+  min-width: 90px;
+  gap: 5px;
+  padding: 0 10px;
+  border: 3px solid #fffef9;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  &:hover, &[aria-pressed='true'] { background: #9c4b23; }
+}
+.atlas-city {
+  position: absolute;
+  font-size: 12px;
+  color: #707467;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 1px 3px #fffef7, 0 0 4px #fffef7;
+  &:before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #909688;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+}
+.atlas-pin, .atlas-cluster {
+  .atlas-label {
+    position: absolute;
+    font-size: 14px;
+    color: #1c3e33;
+    font-weight: 600;
+    line-height: 20px;
+    width: max-content;
+    max-width: 170px;
+    > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+    white-space: nowrap;
+    overflow: hidden;
+    text-shadow: 1px 1px 1px #fffef9, -1px -1px 1px #fffef9, 1px -1px 1px #fffef9, -1px 1px 1px #fffef9, 0 0 5px #fffef9;
+  }
+  .below, .above { left: 50%; transform: translateX(-50%); }
+  .below { top: calc(100% + 3px); }
+  .above { bottom: calc(100% + 3px); }
+  .left { right: calc(100% + 3px); }
+  .right { left: calc(100% + 3px); }
+}
+.atlas-pin {
+  --pin-color: #255448;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  b {
+    position: relative;
+    display: grid;
+    place-items: center;
+    color: #fffefa;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--pin-color);
+    border: 3px solid #fffef9;
+    border-radius: 50%;
+    &:has(.portrait) { padding: 0; }
+    .portrait { --avatar-bg: oklch(83% 0.095 var(--hue, 165)); }
+    min-width: 39px;
+    height: 39px;
+    padding: 0 5px;
+    box-shadow: 0 2px 6px #17372b3d, 0 0 0 1px #18372e16;
+    transition: transform 0.15s;
+  }
+  &:hover, &:focus-visible, &[aria-pressed='true'] {
+    --pin-color: #a55025;
+    z-index: 1;
+    b { transform: scale(1.09); }
+    .atlas-label { color: #793815; }
+  }
+  &[aria-pressed='true'] b { box-shadow: 0 0 0 6px #c46e3133, 0 3px 9px #7036143b; }
+}
+.atlas-controls {
+  position: absolute;
+  z-index: 500;
+  border-radius: 13px;
+  border: 1px solid #273c2c26;
+  background: #fffef9;
+  box-shadow: 0 3px 16px #233c2f14;
+  display: flex;
+  flex-direction: column;
+  top: 20px;
+  right: 20px;
+  padding: 2px;
+  button:last-child {
+    border-top: 1px solid var(--line);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+.atlas-credit, .atlas-scale {
+  position: absolute;
+  bottom: 0;
+  z-index: 500;
+  font-size: 11px;
+  color: #505f54;
+}
+.atlas-credit {
+  right: 0;
+  padding: 3px 7px;
+  background: #fcfbf5ce;
+  border-radius: 7px 0 0;
+  a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+.atlas-scale {
+  bottom: 14px;
+  left: 16px;
+  text-align: center;
+  text-shadow: 0 0 3px white;
+  white-space: nowrap;
+  &:after {
+    content: '';
+    display: block;
+    height: 5px;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+  }
+}
+.atlas-error {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 70px;
+  background: #fffef9;
+  padding: 9px;
+  z-index: 510;
+}
+@media (max-width: 850px) {
+  .atlas-controls { right: 8px; top: 8px; }
+  .atlas-pin {
+    b { min-width: 34px; height: 34px; font-size: 14px; }
+  }
+  .atlas-pin, .atlas-cluster { .atlas-label { font-size: 13px; } }
+  .atlas-city { font-size: 11px; }
+  .atlas-scale { left: 9px; }
+}
+@media (max-width: 700px) and (min-height: 531px), (max-width: 509px) {
+  .atlas { grid-area: 1 / 1; }
+  .atlas-credit { bottom: 8px; }
+}

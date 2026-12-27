@@ -5,5 +5,10 @@
   "lastName": "Орлов",
   "patronymic": "Андреевич",
   "birthYear": 1946,
+  "birthPlace": "onega",
+  "residences": [
+    {"city": "onega", "from": 1946, "to": 1967},
+    {"city": "arkhangelsk", "from": 1967, "to": 2021}
+  ],
   "deathYear": 2021
 }

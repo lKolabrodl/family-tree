@@ -145,5 +145,5 @@ export async function readManifest(dir: string) {
     if (data.children) value.children = await batches(data.children, member);
     return {file, folder, value};
   });
-  return {files, rootId: root.data.rootId, surnames: root.data.surnames, definitions};
+  return {files, rootId: root.data.rootId, surnames: root.data.surnames, placesFile: root.data.placesFile, definitions};
 }

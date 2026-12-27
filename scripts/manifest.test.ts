@@ -30,6 +30,32 @@ async function fixture(t: TestContext) {
   return {dir, save, tree};
 }
 
+test('В архив попадают только места из анкет, включая место рождения и годы проживания', async t => {
+  const {dir, save, tree} = await fixture(t);
+  const spb = {name: 'Санкт-Петербург', lat: 59.94, lon: 30.31};
+  const pushkin = {name: 'Пушкин', lat: 59.72, lon: 30.42};
+  const person = {firstName: 'Олег', lastName: 'Белов', birthYear: 1970, birthPlace: 'spb'};
+  const residences = [{city: 'pushkin', from: 1989, to: 2001}];
+  await save('first/oleg.json', {...person, residences});
+  await assert.rejects(tree(), /placesFile/);
+  await save('tree.json', {families: ['first/family.json'], placesFile: 'places.json'});
+  await save('places.json', {places: {spb, pushkin, unused: {name: 'Москва', lat: 55.75, lon: 37.61}}});
+  await buildArchive({dir}, join(dir, 'archive'));
+  const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
+  assert.deepEqual(data.places, {spb, pushkin});
+  assert.equal(data.people['belov-oleg-belov'].birthPlace, 'spb');
+  assert.deepEqual(data.people['belov-oleg-belov'].residences, residences);
+
+  for (const [from, to] of [[1990, 1989], [1960, 1989]]) {
+    await save('first/oleg.json', {...person, residences: [{city: 'pushkin', from, to}]});
+    await assert.rejects(tree(), /годы проживания в pushkin/);
+  }
+  await save('places.json', {places: {spb}});
+  await assert.rejects(tree(), /неизвестное место pushkin/);
+  await save('places.json', {places: {spb, pushkin: {...pushkin, lat: 95}}});
+  await assert.rejects(tree(), /places.json:.*lat/s);
+});
+
 test('Чтение JSON принимает BOM и различает ошибки открытия и синтаксиса', async t => {
   const {dir} = await fixture(t);
   await writeFile(join(dir, 'bom.json'), '\uFEFF{"name":"Ирина"}');

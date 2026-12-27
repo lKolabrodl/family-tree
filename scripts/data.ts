@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {familySchema, siteContact, type IAwardEntry, type IEntry, type IFamily, type IMember} from './schema.ts';
 import {batches, readJson, readManifest, type IInput} from './manifest.ts';
 import type {ITree} from '../src/utils/tree.ts';
+import {attachPlaces} from './places.ts';
 import {normalizeDates} from '../src/utils/date.ts';
 
 /** Анкета после объединения семей. Связи содержат ID, а пути к файлам ещё относятся к исходному архиву. */
@@ -167,8 +168,9 @@ export async function readTree({dir}: ReturnType<typeof source>): Promise<IArchi
   const root = await realpath(dir);
   const entries = await readdir(root, {withFileTypes: true});
   if (entries.some(file => file.name === 'tree.json')) {
-    const {files, rootId, surnames} = await readManifest(root);
+    const {files, rootId, surnames, placesFile} = await readManifest(root);
     const archive: IArchive = {...mergeFamilies(files, rootId), surnames};
+    attachPlaces(archive, placesFile, placesFile ? await readJson(root, placesFile) : undefined);
     if (entries.some(file => file.name === 'site-contact.json')) {
       const contact = siteContact.safeParse(await readJson(root, 'site-contact.json'));
       if (!contact.success) throw new Error('site-contact.json: ' + contact.error.message);

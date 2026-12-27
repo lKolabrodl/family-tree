@@ -4,5 +4,11 @@
   "gender": "female",
   "lastName": "Орлова",
   "patronymic": "Ивановна",
-  "birthYear": 1972
+  "birthYear": 1972,
+  "birthPlace": "arkhangelsk",
+  "residences": [
+    {"city": "arkhangelsk", "from": 1972, "to": 1987},
+    {"city": "vologda", "from": 1987, "to": 1991},
+    {"city": "moscow", "from": 1991}
+  ]
 }

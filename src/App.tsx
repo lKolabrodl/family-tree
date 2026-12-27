@@ -1,7 +1,8 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {get} from './api/load';
 import {Library, type ILibrary} from './utils/library';
-import {initialSelection, isStartView, requestedDepth, treeUrl} from './utils/navigation';
+import {initialSelection, isStartView, requestedDepth, treeUrl, viewUrl} from './utils/navigation';
+import {hasPlace} from './utils/places';
 import type {ITree, IPerson} from './utils/tree';
 import {Dialog} from './components/Dialog/Dialog';
 import {Card} from './components/Card/Card';
@@ -13,6 +14,7 @@ import {Viewport} from './components/Viewport/Viewport';
 import './App.scss';
 
 const IDENTIFY_KEY = 'family-tree.me';
+const FamilyMap = lazy(() => import('./components/Map/FamilyMap'));
 
 export const App: React.FC = () => {
   const [meId, setMeId] = useState<string | undefined>(readIdentity);
@@ -25,6 +27,10 @@ export const App: React.FC = () => {
   const requested = requestedDepth(url);
   const cardId = url.searchParams.get('card');
   const card = cardId ? archive?.person(cardId) : undefined;
+  const onMap = Boolean(archive?.places) && url.searchParams.get('view') === 'map';
+  const personId = url.searchParams.get('person');
+  const focus = onMap && personId ? archive?.person(personId) : undefined;
+  const mapPerson = focus && hasPlace(focus) ? focus : undefined;
   const panel = card ?? picker;
 
   useEffect(() => {
@@ -60,7 +66,7 @@ export const App: React.FC = () => {
       show(null);
     };
     const _key = (e: KeyboardEvent) => {
-      if (!panel && e.key === '/' && !e.metaKey && !e.ctrlKey) {
+      if (!panel && e.key === '/' && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
         show('search');
       }
@@ -116,6 +122,25 @@ export const App: React.FC = () => {
     show(null);
   };
 
+  const _changeView = (map: boolean, personId?: string): void => {
+    const next = viewUrl(new URL(location.href), map, personId);
+    if (card) history.replaceState(null, '', next);
+    else if (next.href !== location.href) history.pushState(null, '', next);
+    setUrl(next);
+    show(null);
+  };
+
+  const _find = (personId: string): void => {
+    if (!onMap) return _choose(personId);
+    const person = archive?.person(personId);
+    if (!person) return;
+    if (hasPlace(person)) _changeView(true, person.id);
+    else {
+      show(null);
+      _openCard(person);
+    }
+  };
+
   const _changeDepth = (n: number): void => {
     const next = new URL(location.href);
     next.searchParams.set('depth', String(n));
@@ -124,6 +149,7 @@ export const App: React.FC = () => {
   };
 
   const _applyFamilies = (indices: ReadonlySet<number>): void => {
+    if (mapPerson) _changeView(true);
     setSelected(indices);
     show(null);
   };
@@ -144,35 +170,55 @@ export const App: React.FC = () => {
   return (
     <>
       <Header
+        onMap={onMap}
+        changeView={archive.places ? _changeView : undefined}
         depth={depth}
         max={max}
         onAbout={archive.contact ? () => show('about') : undefined}
         onSearch={() => show('search')}
         onDepthChange={_changeDepth}
         onFamilies={() => show('families')}
-        selected={selected.size ? archive.families().filter(group => selected.has(group.index)) : []}
-        allCount={selected.size === archive.allSurnames.size ? archive.total : undefined}
+        selected={!mapPerson && selected.size ? archive.families().filter(group => selected.has(group.index)) : []}
+        allCount={!mapPerson && selected.size === archive.allSurnames.size ? archive.total : undefined}
         onClear={() => _applyFamilies(archive.allSurnames)}
       />
-      <Viewport
-        key={[id, depth, ...selected].join(':')}
-        tree={tree}
-        id={id}
-        depth={depth}
-        open={_openCard}
-        showReset={!isStartView(archive, url, selected)}
-        reset={() => _choose()}
-      />
+      {onMap && archive.places ? (
+        <Suspense fallback={<div className="notice" role="status">Загружаем карту…</div>}>
+          <FamilyMap
+            archive={archive}
+            places={archive.places}
+            selected={selected}
+            person={mapPerson}
+            open={_openCard}
+            overview={() => _changeView(true)}
+            showAll={() => _applyFamilies(archive.allSurnames)}
+          />
+        </Suspense>
+      ) : (
+        <Viewport
+          key={[id, depth, ...selected].join(':')}
+          tree={tree}
+          id={id}
+          depth={depth}
+          open={_openCard}
+          showReset={!isStartView(archive, url, selected)}
+          reset={() => _choose()}
+        />
+      )}
       {panel && (
         <Dialog key={typeof panel === 'string' ? panel : panel.id} close={_close}>
           {panel === 'about' ? (
             <About contact={archive.contact!} />
           ) : panel === 'search' ? (
-            <Finder archive={archive} choose={_choose} />
+            <Finder archive={archive} choose={_find} />
           ) : panel === 'families' ? (
-            <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_choose} />
+            <FamilyPicker archive={archive} selected={selected} apply={_applyFamilies} choose={_find} />
           ) : (
-            <Card archive={archive} p={panel} choose={_choose} follow={_openCard} me={meId ? archive.person(meId) : undefined} identify={_identify} />
+            <Card
+              archive={archive} p={panel} choose={_choose} follow={_openCard}
+              showMap={hasPlace(panel) && archive.places ? () => _changeView(true, panel.id) : undefined}
+              me={meId ? archive.person(meId) : undefined} identify={_identify}
+            />
           )}
         </Dialog>
       )}

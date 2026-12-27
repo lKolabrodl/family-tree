@@ -10,7 +10,7 @@ module.exports = {
   clearMocks: true,
   maxWorkers: 4,
   moduleNameMapper: {
-    '\\.(scss|svg)$': '<rootDir>/jest.asset.cjs',
+    '\\.(scss|css|svg|geojson\\?url)$': '<rootDir>/jest.asset.cjs',
   },
   transform: {
     '^.+\\.[jt]sx?$': ['@swc/jest', {

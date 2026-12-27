@@ -4,5 +4,6 @@
   "gender": "female",
   "lastName": "Крылова",
   "patronymic": "Игоревна",
-  "birthYear": 1977
+  "birthYear": 1977,
+  "birthPlace": "vologda"
 }

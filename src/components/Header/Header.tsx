@@ -1,5 +1,5 @@
 import React from 'react';
-import {ChevronDown, Info, Layers, ListFilter, Printer, Search, UsersRound, X} from 'lucide-react';
+import {ChevronDown, Info, Layers, ListFilter, Map, Network, Printer, Search, UsersRound, X} from 'lucide-react';
 import type {ISurnameGroup} from '../../utils/surnames';
 import brand from '../../../assets/icons/sprig.svg';
 import './Header.scss';
@@ -14,15 +14,17 @@ interface IHeaderProps {
   readonly selected: ISurnameGroup[];
   readonly allCount?: number; // *Число анкет при просмотре всего архива, включая людей без фамилии.*
   readonly onClear: () => void;
+  readonly onMap?: boolean; // *Открыт географический вид архива.*
+  readonly changeView?: (map: boolean) => void; // *Переключает дерево и карту при наличии мест в архиве.*
 }
 
 export const Header: React.FC<IHeaderProps> = props => {
-  const {depth, max, onAbout, onSearch, onDepthChange, onFamilies, selected, allCount, onClear} = props;
+  const {depth, max, onAbout, onSearch, onDepthChange, onFamilies, selected, allCount, onClear, onMap = false, changeView} = props;
 
   const count = allCount ?? selected.reduce((sum, group) => sum + group.members.length, 0);
 
   return (
-    <header>
+    <header className={changeView ? 'with-map' : undefined}>
       <div className="brand">
         <img width="37" height="37" src={brand} alt="" />
         <h1>Семейное древо</h1>
@@ -32,6 +34,12 @@ export const Header: React.FC<IHeaderProps> = props => {
           </button>
         )}
       </div>
+      {changeView && (
+        <nav className="view-switch" aria-label="Вид архива">
+          <button aria-pressed={!onMap} onClick={() => changeView(false)}><Network size={17} />Древо</button>
+          <button aria-pressed={onMap} onClick={() => changeView(true)}><Map size={17} />Карта</button>
+        </nav>
+      )}
       <div className="tools">
         <button className="find" aria-label="Найти человека" onClick={onSearch}>
           <Search size={18} />
@@ -54,7 +62,7 @@ export const Header: React.FC<IHeaderProps> = props => {
             <span>{allCount ? 'Все' : selected.length === 1 ? selected[0].name : 'Выбрано'}</span>
             <b>{count}</b>
           </div>
-        ) : (
+        ) : !onMap && (
           <label className="depth">
             <Layers size={18} aria-hidden="true" />
             <select aria-label="Число поколений" value={depth} disabled={max <= 2} onChange={e => onDepthChange(Number(e.target.value))}>
@@ -67,10 +75,12 @@ export const Header: React.FC<IHeaderProps> = props => {
             {max > 2 && <ChevronDown className="arrow" size={15} />}
           </label>
         )}
-        <button className="print" aria-label="Печать" onClick={() => window.print()}>
-          <Printer size={18} />
-          <span>Печать</span>
-        </button>
+        {!onMap && (
+          <button className="print" aria-label="Печать" onClick={() => window.print()}>
+            <Printer size={18} />
+            <span>Печать</span>
+          </button>
+        )}
       </div>
     </header>
   );

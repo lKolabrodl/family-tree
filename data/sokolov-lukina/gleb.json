@@ -4,5 +4,6 @@
   "gender": "male",
   "lastName": "Соколов",
   "birthYear": 1918,
+  "birthPlace": "petrozavodsk",
   "deathYear": 1997
 }

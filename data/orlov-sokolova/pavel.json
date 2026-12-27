@@ -4,5 +4,10 @@
   "gender": "male",
   "lastName": "Орлов",
   "patronymic": "Иванович",
-  "birthYear": 1975
+  "birthYear": 1975,
+  "birthPlace": "arkhangelsk",
+  "residences": [
+    {"city": "arkhangelsk", "from": 1975, "to": 1993},
+    {"city": "vologda", "from": 1993}
+  ]
 }

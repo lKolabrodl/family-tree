@@ -17,6 +17,7 @@ export class Library {
   public readonly total: number;
   /** Контакты создателя дерева, если они указаны в архиве. */
   public readonly contact: ITree['contact'];
+  public readonly places: ITree['places'];
   /** Индексы всех пунктов фильтра фамилий. */
   public readonly allSurnames: ReadonlySet<number>;
   /** Индексы фамилий, выбранных при первом открытии дерева. */
@@ -43,6 +44,7 @@ export class Library {
     this.tree = {...tree, people};
     this.total = Object.keys(people).length;
     this.contact = tree.contact;
+    this.places = tree.places;
 
     // В фильтре у людей без фамилии один пункт, на схеме у каждого остаётся свой цвет.
     const groups = surnameGroups(people, surnames);

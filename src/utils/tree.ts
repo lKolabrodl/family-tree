@@ -22,9 +22,15 @@ export type IPerson = {
   surnameIndex?: number; // *Индекс фамилии во всём архиве для фильтра и цвета ветви.*
   children?: string[];
   partners?: string[];
+  birthPlace?: string; // *ID города рождения в справочнике мест.*
+  residences?: IResidence[]; // *Периоды проживания. При пустом списке используем место рождения.*
   awardCount?: number; // *Число наград для подписи до загрузки карточки.*
   detail?: string; // *Адрес JSON-файла с дополнительными данными карточки.*
 };
+
+/** Координаты центра населённого пункта и подпись для карты. */
+export type IPlace = {name: string; region?: string; lat: number; lon: number};
+export type IResidence = {city: string; from?: number; to?: number};
 
 /** Настройки одной фамилии из tree.json. */
 export type ISurname = {
@@ -39,6 +45,7 @@ export type ISiteContact = {name: string; telegram: string; email: string};
 /** Данные дерева, доступные сразу после загрузки архива. */
 export type ITree = {
   rootId: string; // *ID человека, с которого открывается дерево по умолчанию.*
+  places?: Record<string, IPlace>; // *Только места, на которые ссылаются анкеты.*
   surnames?: ISurname[]; // *Словарь фамилий, их вариантов и начальных настроек фильтра.*
   contact?: ISiteContact;
   people: Record<string, IPerson>; // *Анкеты по ID. В видимой ветви остаётся только часть архива.*

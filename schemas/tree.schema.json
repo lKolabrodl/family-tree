@@ -5,6 +5,11 @@
     "$schema": {
       "type": "string"
     },
+    "placesFile": {
+      "description": "Справочник городов рядом с tree.json",
+      "type": "string",
+      "pattern": "^[\\p{L}\\p{N}_ -]+(?:\\.[\\p{L}\\p{N}_-]+)*\\.json$"
+    },
     "rootId": {
       "description": "ID человека, с которого начинается дерево. По умолчанию первый ребёнок.",
       "type": "string",
