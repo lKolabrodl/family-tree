@@ -7,6 +7,7 @@ import type {ILibrary} from '../../utils/library';
 import {Row} from '../Row/Row';
 import {Finder} from '../Finder/Finder';
 import {Relationship} from './Relationship';
+import {ShareCard} from './ShareCard';
 import {Portrait} from '../Portrait/Portrait';
 import {Album} from '../Album/Album';
 import {AwardBadges, AwardList} from '../Awards/Awards';
@@ -85,7 +86,10 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
         {tab !== 'Фото' && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
         {dates && <p className="profile-dates">{dates}</p>}
         {awards.length > 0 && <AwardBadges awards={awards} />}
+      </div>
+      <div className="profile-actions">
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
+        <ShareCard p={p} />
       </div>
       {tab !== 'Фото' && (
         <Relationship key={me?.id} p={p} me={me} archive={archive} markSelf={() => _identify(p.id)} findSelf={() => setFindingMe(true)} />

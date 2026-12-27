@@ -106,6 +106,19 @@ test('открывает карточку по прямой ссылке, мен
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('после перехода к родителю копирует ссылку на его карточку без параметров исходной ветви', async () => {
+  const user = userEvent.setup();
+  history.replaceState(null, '', '/tree/?depth=2&card=anna#anna');
+  respondWith(tree);
+  render(<App />);
+  const card = await screen.findByRole('dialog', {name: 'Анна Белова'});
+  await user.click(within(card).getByRole('button', {name: 'Вера Орлова'}));
+  await user.click(screen.getByRole('button', {name: 'Поделиться карточкой'}));
+  expect(await navigator.clipboard.readText()).toBe(location.origin + '/tree/?card=vera');
+  expect(screen.getByRole('button', {name: 'Ссылка скопирована'})).toBeInTheDocument();
+  expect(location.href).toBe(location.origin + '/tree/?depth=2&card=vera#anna');
+});
+
 test('удаляет из ссылки неизвестную карточку, сохраняя глубину дерева', async () => {
   history.replaceState(null, '', '/?depth=2&card=missing');
   respondWith(tree);
