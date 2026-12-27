@@ -1,6 +1,7 @@
 import React, {memo} from 'react';
-import {fullName, shortName, treeLabel, years, type Person} from '../../tree';
-import {familyStyle, type Node, type Scene} from '../../layout';
+import {fullName, shortName, treeLabel, type IPerson} from '../../utils/tree';
+import {years} from '../../utils/date';
+import {familyStyle, type INode, type IScene} from '../../utils/layout';
 import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
 import {Wreath} from '../Wreath/Wreath';
@@ -8,14 +9,14 @@ import {Connection, CoupleConnection, labelEnd} from '../Connection/Connection';
 import './Chart.scss';
 
 interface IChartProps {
-  readonly scene: Scene;
+  readonly scene: IScene;
   readonly scale: number;
-  readonly open: (p: Person) => void;
+  readonly open: (p: IPerson) => void;
 }
 
 export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, open}) => {
   const {small, width, height, radius} = scene;
-  const _project = (node: Node) => ({cx: node.x, cy: node.y, r: radius, end: labelEnd(node, small)});
+  const _project = (node: INode) => ({cx: node.x, cy: node.y, r: radius, end: labelEnd(node, small)});
 
   return (
     <div className={'scene' + (small ? ' compact' : '')} style={{width, height}}>
@@ -37,6 +38,7 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, op
         const main = branch === 'root';
         const r = radius + (main ? 9 : 0);
         const title = treeLabel(p);
+        const dates = years(p);
         const lineWidth = small && !main ? scene.pitch - 7 : main ? Math.max(225, scene.pitch + 46) : scene.pitch - 25;
         return (
           <button
@@ -64,7 +66,7 @@ export const Chart: React.FC<IChartProps> = memo<IChartProps>(({scene, scale, op
                 shortName(p)
               )}
             </span>
-            {years(p) && <span className="person-years">{years(p)}</span>}
+            {dates && <span className="person-years">{dates}</span>}
           </button>
         );
       })}

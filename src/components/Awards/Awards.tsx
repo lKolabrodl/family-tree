@@ -1,12 +1,12 @@
 import React, {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight, ExternalLink, Image, Medal, ZoomIn, ZoomOut} from 'lucide-react';
-import type {Award, Picture} from '../../tree';
+import type {IAward, IPicture} from '../../utils/tree';
 import {arrows} from '../Album/arrows';
 import {LightboxFrame} from '../Lightbox/Lightbox';
 import './Awards.scss';
 
 interface IAwardsProps {
-  readonly awards: Award[]; // *Награды в порядке, указанном в анкете.*
+  readonly awards: IAward[]; // *Награды в порядке, указанном в анкете.*
 }
 
 export const AwardBadges: React.FC<IAwardsProps> = ({awards}) => {
@@ -84,7 +84,7 @@ export const AwardList: React.FC<IAwardsProps> = ({awards}) => (
 );
 
 interface IAwardProps {
-  readonly award: Award; // *Награда с изображением из анкеты или каталога.*
+  readonly award: IAward; // *Награда с изображением из анкеты или каталога.*
 }
 
 const AwardIcon: React.FC<IAwardProps> = ({award}) => {
@@ -134,7 +134,7 @@ const AwardDocuments: React.FC<IAwardProps> = ({award}) => {
 };
 
 interface IAwardPreviewProps {
-  readonly pages: Picture[];
+  readonly pages: IPicture[];
   readonly title: string;
   readonly close: () => void;
 }

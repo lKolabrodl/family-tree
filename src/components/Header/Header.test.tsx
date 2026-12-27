@@ -2,18 +2,17 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Header} from './Header';
-import {archive} from '../testFixtures';
+import {archive} from '../../tests/fixtures';
 
 const props = {
-  demo: false, max: 5, depth: 2, selected: [],
+  max: 5, depth: 2, selected: [],
   onSearch: jest.fn(), onFamilies: jest.fn(), onDepthChange: jest.fn(), onClear: jest.fn(),
 };
 
 test('переключает поколения и открывает поиск, фильтр, контакты и печать', async () => {
   const onAbout = jest.fn();
   const print = jest.spyOn(window, 'print').mockImplementation(() => {});
-  render(<Header {...props} demo onAbout={onAbout} />);
-  expect(screen.getByText('Пример')).toBeInTheDocument();
+  render(<Header {...props} onAbout={onAbout} />);
   await userEvent.selectOptions(screen.getByRole('combobox', {name: 'Число поколений'}), '5 поколений');
   expect(props.onDepthChange).toHaveBeenCalledWith(5);
 
@@ -31,7 +30,6 @@ test('для одного поколения блокирует выбор гл�
   render(<Header {...props} max={1} depth={1} />);
   expect(screen.getByRole('combobox')).toBeDisabled();
   expect(screen.getByRole('option')).toHaveTextContent('1 поколение');
-  expect(screen.queryByText('Пример')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name: 'О проекте'})).not.toBeInTheDocument();
 });
 

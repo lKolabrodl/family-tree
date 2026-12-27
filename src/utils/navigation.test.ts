@@ -1,10 +1,41 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {library} from './library.ts';
+import {MAX_GENERATIONS} from './tree.ts';
+import {Library} from './library.ts';
 import {initialSelection, isStartView, requestedDepth, treeUrl} from './navigation.ts';
 
 const archive = {defaultSurnames: new Set([1, 4])};
 const home = new URL('https://example.org/tree/');
+
+test('Переход к человеку сохраняет исходный URL и повторяющиеся параметры страницы', () => {
+  const original = '?tag=a&card=ivan&tag=b&depth=4#ivan';
+  const current = new URL(original, home);
+  const next = treeUrl(current, 'anna');
+  assert.equal(current.href, home.href + original);
+  assert.equal(next.href, home.href + '?tag=a&tag=b#anna');
+});
+
+test('Явная глубина имеет приоритет на обеих границах допустимого диапазона', () => {
+  assert.equal(requestedDepth(new URL('?depth=2#anna', home)), 2);
+  assert.equal(requestedDepth(new URL('?depth=' + MAX_GENERATIONS, home)), MAX_GENERATIONS);
+});
+
+test('При некорректной глубине начальная страница и личное дерево используют свои значения по умолчанию', () => {
+  for (const value of ['', 'abc', '2.5', '-1', '1', String(MAX_GENERATIONS + 1)]) {
+    const url = new URL('?depth=' + value, home);
+    assert.equal(requestedDepth(url), 3, url.href);
+    url.hash = 'anna';
+    assert.equal(requestedDepth(url), MAX_GENERATIONS, url.href);
+  }
+});
+
+test('Прямая ссылка на карточку сбрасывает фильтр, а открытие карточки поверх дерева сохраняет его вид', () => {
+  const card = new URL('?card=anna', home);
+  assert.equal(initialSelection(archive, card).size, 0);
+  assert.ok(isStartView(archive, card, archive.defaultSurnames));
+  assert.equal(isStartView(archive, card, new Set()), false);
+  assert.equal(isStartView(archive, new URL('?depth=3', home), archive.defaultSurnames), false);
+});
 
 test('«К началу» возвращает исходные фамилии, в том числе из личного дерева корневого человека', () => {
   const person = treeUrl(home, 'root');
@@ -19,8 +50,8 @@ test('«К началу» возвращает исходные фамилии, 
 });
 
 test('Выбор человека открывает все его поколения, даже если предыдущую ветвь сократили вручную', () => {
-  const lib = library({
-    demo: true, rootId: 'p1',
+  const lib = new Library({
+    rootId: 'p1',
     people: Object.fromEntries(Array.from({length: 10}, (_, i) => {
       const id = 'p' + (i + 1);
       return [id, {id, firstName: id, father: i < 9 ? 'p' + (i + 2) : undefined}];

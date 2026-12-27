@@ -3,13 +3,21 @@ import {dirname, join} from 'node:path';
 import {album, mediaPath, readTree, type source} from './data.ts';
 import {digest, imageBuilder} from './images.ts';
 import {prepareAwards, storyAwards} from './awards.ts';
-import type {Award, Person, Picture, Tree} from '../src/tree.ts';
-import {surnameNumbers} from '../src/surnames.ts';
+import type {IAward, IPerson, IPicture, ITree} from '../src/utils/tree.ts';
+import {surnameNumbers} from '../src/utils/surnames.ts';
 
-// Build beside the current output. A failed import must leave the previous site usable.
+/**
+ * Готовит результат рядом с целевой папкой и заменяет её после успешной сборки.
+ * Если установка новой версии завершается ошибкой, пытается вернуть предыдущую папку на место.
+ *
+ * @param target Папка публикации. При полной сборке это dist, при обновлении данных — каталог архива.
+ * @param build Заполняет пустой временный каталог. До завершения функции прежняя версия доступна по target.
+ * @throws Передаёт ошибку сборки или операции с каталогами вызывающему коду.
+ */
 export async function publish(target: string, build: (next: string) => Promise<void>) {
   const parent = dirname(target);
   await mkdir(parent, {recursive: true});
+  // Соседние каталоги находятся на одном диске, поэтому для замены достаточно переименований.
   const temp = await mkdtemp(join(parent, '.family-build-'));
   const next = join(temp, 'next'),
     previous = join(temp, 'previous');
@@ -25,6 +33,7 @@ export async function publish(target: string, build: (next: string) => Promise<v
     await rename(target, previous);
     moved = true;
   } catch (e) {
+    // При первой сборке старой версии ещё нет. Остальные ошибки переноса прерывают публикацию.
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
       await rm(temp, {recursive: true, force: true, maxRetries: 3});
       throw e;
@@ -33,6 +42,7 @@ export async function publish(target: string, build: (next: string) => Promise<v
   try {
     await rename(next, target);
   } catch (e) {
+    // Сначала возвращаем предыдущую версию. Если это не удалось, она останется во временной папке.
     if (moved) await rename(previous, target);
     await rm(temp, {recursive: true, force: true, maxRetries: 3});
     throw e;
@@ -40,21 +50,32 @@ export async function publish(target: string, build: (next: string) => Promise<v
   await rm(temp, {recursive: true, force: true, maxRetries: 3});
 }
 
+/**
+ * Готовит архив для браузера. В tree.json попадают краткие анкеты и связи,
+ * в profiles — данные карточек, в media — обработанные фотографии и сканы.
+ *
+ * @param storage Каталог с исходными анкетами и материалами семей.
+ * @param output Каталог новой версии архива, отдельный от предыдущей сборки.
+ * @param previous Каталог старой версии для повторного использования WebP. Может отсутствовать.
+ * @throws При недоступном или повреждённом материале добавляет к ошибке ID владельца анкеты.
+ */
 export async function prepare(storage: ReturnType<typeof source>, output: string, previous: string) {
   const archive = await readTree(storage);
   const numbers = surnameNumbers(archive.people, archive.surnames);
-  const tree: Tree = {rootId: archive.rootId, demo: archive.demo, surnames: archive.surnames, contact: archive.contact, people: Object.create(null)};
+  const tree: ITree = {rootId: archive.rootId, surnames: archive.surnames, contact: archive.contact, people: Object.create(null)};
   await mkdir(join(output, 'media'), {recursive: true});
   await mkdir(join(output, 'profiles'), {recursive: true});
   const image = imageBuilder(join(output, 'media'), join(previous, 'media'));
   const records = Object.values(archive.people);
-  // Bound concurrent image decodes and retain source order in the output.
+  // Одновременно обрабатываем до четырёх анкет, чтобы ограничить расход памяти на декодирование.
+  // allSettled ждёт и остальные записи при ошибке, иначе удаление временной папки может прервать запись файлов.
   for (let i = 0; i < records.length; i += 4) {
     const batch = records.slice(i, i + 4);
     const results = await Promise.allSettled(
       batch.map(async p => {
+        // Перечисляем поля явно, чтобы исходные пути и содержимое карточек не попали в общий индекс.
         const {id, firstName, lastName, patronymic, birthYear, deathYear, father, mother} = p;
-        const person: Person = {
+        const person: IPerson = {
           id,
           firstName,
           gender: p.gender,
@@ -72,15 +93,16 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         if (p.children.length) person.children = p.children;
         if (p.partners.length) person.partners = p.partners;
         const avatar = p.avatar ?? p.photo;
-        const photos: Picture[] = [];
+        const photos: IPicture[] = [];
         let story = p.description;
-        let awards: Award[] | undefined;
+        let awards: IAward[] | undefined;
         try {
           if (p.descriptionFile) {
             const path = await mediaPath(storage.dir, 'stories', p.descriptionFile, p.folder);
             const markdown = (await readFile(path, 'utf8')).replace(/^\uFEFF/, '');
             story = [story, markdown].filter(Boolean).join('\n\n');
           }
+          // Явный пустой массив отключает автоматический поиск наград в тексте истории.
           const entries = p.awards ?? storyAwards(story ?? '');
           if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image);
           if (awards?.length) person.awardCount = awards.length;
@@ -91,6 +113,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
             photos.push({...item, ...urls});
           }
           if (avatar && !person.avatar) {
+            // Для портрета вне альбома достаточно миниатюры. Полноразмерное фото не публикуем.
             const path = await mediaPath(storage.dir, 'photos', avatar, p.folder);
             person.avatar = (await image(path, 'thumb')).thumbnail;
           }
@@ -98,6 +121,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
           throw new Error(id + ': ' + (e as Error).message);
         }
         if (story || photos.length || awards) {
+          // Адрес карточки меняется вместе с её содержимым, поэтому браузер может кешировать прежние файлы.
           const json = JSON.stringify({story, photos, awards});
           const file = digest(json) + '.json';
           await writeFile(join(output, 'profiles', file), json);
@@ -106,6 +130,7 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         return person;
       }),
     );
+    // Порядок анкет определяет исходный массив, даже если обработка фотографий завершилась в другом порядке.
     for (const result of results) {
       if (result.status === 'rejected') throw result.reason;
       tree.people[result.value.id] = result.value;
@@ -113,8 +138,9 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
   }
   const json = JSON.stringify(tree);
   await writeFile(join(output, 'tree.json'), json);
-  console.log(storage.demo ? 'Пример' : 'Семейные файлы', '· анкет', records.length);
+  console.log('Семейные файлы · анкет', records.length);
 }
 
+/** Обновляет только каталог архива, используя его предыдущую версию как источник готовых изображений. */
 export const buildArchive = (storage: ReturnType<typeof source>, target: string) =>
   publish(target, next => prepare(storage, next, target));

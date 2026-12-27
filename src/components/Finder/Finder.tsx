@@ -1,11 +1,11 @@
 import React, {useState} from 'react';
 import {Search} from 'lucide-react';
-import type {Library} from '../../library';
+import type {ILibrary} from '../../utils/library';
 import {Row} from '../Row/Row';
 import './Finder.scss';
 
 interface IFinderProps {
-  readonly archive: Library;
+  readonly archive: ILibrary;
   readonly choose: (id: string) => void;
   readonly title?: string;
 }

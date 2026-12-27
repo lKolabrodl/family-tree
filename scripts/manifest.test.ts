@@ -1,24 +1,24 @@
 import {test, type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {baseDir, readTree, mediaPath} from './data.ts';
-import {generatedId} from './manifest.ts';
-import {library} from '../src/library.ts';
+import {batches, generatedId, readJson} from './manifest.ts';
+import {Library} from '../src/utils/library.ts';
 import {buildArchive} from './prepare.ts';
 import {schemas} from './schema.ts';
-import {thousandDemo} from './thousand.ts';
 
+/** Создаёт две семьи с общей анкетой и обратным порядком файлов в манифесте. */
 async function fixture(t: TestContext) {
-  const dir = await mkdtemp(join(tmpdir(), 'pedigree-'));
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'pedigree-')));
   t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));
   for (const folder of ['first', 'second']) {
     await mkdir(join(dir, folder, 'stories'), {recursive: true});
     await mkdir(join(dir, folder, 'photos'));
   }
   const save = (path: string, value: unknown) => writeFile(join(dir, path), JSON.stringify(value));
-  const tree = () => readTree({dir, demo: false});
+  const tree = () => readTree({dir});
   await save('tree.json', {families: ['second/family.json', 'first/family.json'], rootId: 'belov-anna-belova'});
   await save('first/family.json', {id: 'belov', father: 'oleg.json', children: [{firstName: 'Анна', lastName: 'Белова'}]});
   await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов', descriptionFile: 'story.md', avatar: 'avatar.jpg'});
@@ -29,6 +29,50 @@ async function fixture(t: TestContext) {
   });
   return {dir, save, tree};
 }
+
+test('Чтение JSON принимает BOM и различает ошибки открытия и синтаксиса', async t => {
+  const {dir} = await fixture(t);
+  await writeFile(join(dir, 'bom.json'), '\uFEFF{"name":"Ирина"}');
+  await writeFile(join(dir, 'broken.json'), '{');
+  assert.deepEqual(await readJson(dir, 'bom.json'), {name: 'Ирина'});
+  await assert.rejects(readJson(dir, 'broken.json'), /broken\.json: проверь синтаксис JSON/);
+  await assert.rejects(readJson(dir, 'missing.json'), /missing\.json: не удалось открыть/);
+});
+
+test('Пакетное чтение сохраняет порядок и запускает до 32 операций одновременно', async () => {
+  const items = Array.from({length: 67}, (_, i) => i);
+  let active = 0;
+  let peak = 0;
+  const result = await batches(items, async item => {
+    peak = Math.max(peak, ++active);
+    // Чётные элементы завершаются после нечётных. Порядок выдачи должен остаться исходным.
+    if (item % 2 === 0) await new Promise<void>(resolve => setImmediate(resolve));
+    else await Promise.resolve();
+    active--;
+    return item;
+  });
+  assert.deepEqual(result, items);
+  assert.equal(peak, 32);
+});
+
+test('После ошибки чтения следующая группа файлов не запускается', async () => {
+  const items = Array.from({length: 33}, (_, i) => i);
+  const started: number[] = [];
+  const result = batches(items, async item => {
+    started.push(item);
+    if (item === 7) throw new Error('Ошибка чтения');
+    return item;
+  });
+  await assert.rejects(result, /Ошибка чтения/);
+  assert.deepEqual(started, items.slice(0, 32));
+});
+
+test('Одинаковые буквы в разных представлениях Unicode дают один ID', () => {
+  const id = (firstName: string) => generatedId('test', {firstName});
+  assert.equal(id('Семён'), id('Семе\u0308н'));
+  assert.equal(id('Анна  -  Мария'), 'test-anna-mariya');
+  assert.throws(() => id('---'), /буквы или цифры/);
+});
 
 test('Семьи читаются по списку в tree.json. Ссылки работают в любом порядке, файлы лежат в папке владельца', async t => {
   const {dir, save, tree} = await fixture(t);
@@ -42,9 +86,9 @@ test('Семьи читаются по списку в tree.json. Ссылки �
   assert.equal(archive.people[archive.rootId].father, 'belov-oleg-belov');
   assert.equal(archive.people['belov-oleg-belov'].father, 'older-lev');
   await assert.rejects(mediaPath(dir, 'photos', 'avatar.jpg', archive.people['belov-oleg-belov'].folder));
-  await assert.rejects(buildArchive({dir, demo: false}, join(dir, 'archive')), /belov-oleg-belov/);
+  await assert.rejects(buildArchive({dir}, join(dir, 'archive')), /belov-oleg-belov/);
   await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов', descriptionFile: 'story.md'});
-  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  await buildArchive({dir}, join(dir, 'archive'));
   const {people} = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
   const story = async (id: string) => JSON.parse(await readFile(join(dir, people[id].detail), 'utf8')).story;
   assert.equal(await story('belov-oleg-belov'), 'Олег');
@@ -58,9 +102,9 @@ test('Контакты создателя необязательны, прове
   await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов'});
   const contact = {name: 'Анна Белова', telegram: 'example_user', email: 'anna@example.org'};
   await save('site-contact.json', contact);
-  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  await buildArchive({dir}, join(dir, 'archive'));
   const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
-  assert.deepEqual(library(data).contact, contact);
+  assert.deepEqual(new Library(data).contact, contact);
   await save('site-contact.json', {...contact, telegram: 'https://example.org'});
   await assert.rejects(tree(), /site-contact\.json/);
   await save('site-contact.json', {...contact, email: 'нет почты'});
@@ -106,12 +150,12 @@ test('Словарь фамилий из tree.json доходит до обеи�
   const manifest = {families: ['first/family.json'], rootId: 'belov-anna-belova', surnames};
   await save('tree.json', manifest);
   await save('first/oleg.json', {firstName: 'Олег', lastName: 'Белов'});
-  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  await buildArchive({dir}, join(dir, 'archive'));
   const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
   assert.deepEqual(data.surnames, surnames);
   assert.equal(data.rootId, manifest.rootId);
   assert.equal(data.people[data.rootId].lastName, 'Белова');
-  const lib = library(data);
+  const lib = new Library(data);
   assert.deepEqual(lib.families().map(g => g.name), ['Беловы']);
   for (const query of ['Белов', 'БЕЛОВА', 'беловы', 'Беловых']) {
     assert.equal(lib.search(query).items.length, 2);
@@ -135,33 +179,10 @@ test('Начальный фильтр выбирает две отмеченны
     {firstName: 'Ирина', lastName: 'Орлова'},
     {firstName: 'Илья', lastName: 'Белов'},
   ]});
-  await buildArchive({dir, demo: false}, join(dir, 'archive'));
+  await buildArchive({dir}, join(dir, 'archive'));
   const data = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
-  const lib = library(data);
+  const lib = new Library(data);
   assert.deepEqual(lib.families().filter(g => lib.defaultSurnames.has(g.index)).map(g => g.name), ['Беловы', 'Орловы']);
   assert.equal(lib.allSurnames.size, 3);
-  assert.equal(library({...data, surnames: []}).defaultSurnames.size, 0);
-});
-
-test('Большой пример содержит 500 папок и 1000 связанных анкет в 10 поколениях', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'big-family-'));
-  t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));
-  const storage = await thousandDemo(join(dir, 'sample'), false);
-  const tree = await readTree(storage);
-  await buildArchive(storage, join(dir, 'archive'));
-  const snapshot = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
-  const lib = library(snapshot);
-  assert.equal(new Set(Object.values(tree.people).map(p => p.folder)).size, 500);
-  assert.equal(Object.keys(tree.people).length, 1000);
-  assert.equal(Object.keys(lib.branch(tree.rootId, 3).people).length, 7);
-  const full = lib.branch(tree.rootId, 10);
-  assert.equal(full.depth, 10);
-  assert.ok(Object.values(full.people).every(p => Number.isInteger(p.surnameIndex)));
-  const anna = full.people[tree.rootId];
-  const oleg = full.people[anna.father!];
-  assert.equal(anna.surnameIndex, oleg.surnameIndex);
-  assert.equal(oleg.surnameIndex, full.people[oleg.father!].surnameIndex);
-  assert.notEqual(anna.surnameIndex, full.people[anna.mother!].surnameIndex);
-  assert.equal(Object.keys(full.people).length, 1000);
-  assert.equal(full.people['belov-oleg-belov'].father, 'family-002-lev-belov');
+  assert.equal(new Library({...data, surnames: []}).defaultSurnames.size, 0);
 });

@@ -1,10 +1,10 @@
 import React, {useState, useRef, type TouchEvent} from 'react';
 import {ChevronLeft, ChevronRight, Maximize2} from 'lucide-react';
-import {fullName, type Profile} from '../../tree';
+import {fullName, type IProfile} from '../../utils/tree';
 import './Slide.scss';
 
 interface ISlideProps {
-  readonly profile: Profile;
+  readonly profile: IProfile;
   readonly index: number;
   readonly select: (index: number) => void;
   readonly enlarge?: (index: number) => void; // *Открывает снимок на весь экран. В полноэкранном режиме обработчик не нужен.*

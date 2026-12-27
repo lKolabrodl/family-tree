@@ -3,17 +3,22 @@ import assert from 'node:assert/strict';
 import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {baseDir, mergeFamilies} from '../scripts/data.ts';
+import {baseDir, mergeFamilies} from '../../scripts/data.ts';
 import {avatarFile, portraitSource} from './avatars.ts';
-import type {Person} from './tree.ts';
+import type {IPerson} from './tree.ts';
 
 test('Один ID даёт один портрет независимо от имени, цвета ветви и положения в дереве', () => {
-  const person: Person = {id: 'belov-ilya-belov', firstName: 'Илья', gender: 'male'};
+  const person: IPerson = {id: 'belov-ilya-belov', firstName: 'Илья', gender: 'male'};
   const file = avatarFile(person);
   assert.equal(file, 'male-29.svg');
   assert.equal(avatarFile({...person, firstName: 'И.', father: 'oleg', surnameIndex: 12}), file);
   assert.equal(avatarFile({...person, gender: 'female'}), 'female-29.svg');
   assert.equal(avatarFile({id: 'child', firstName: 'Анна'}), avatarFile({id: 'child', firstName: 'Иван'}));
+});
+
+test('Без указания пола портрет выбирается из нейтральной подборки по ID', () => {
+  const files = ['a', 'b', 'c', 'd'].map(id => avatarFile({id, firstName: 'Саша'}));
+  assert.deepEqual(files, ['female-18.svg', 'male-29.svg', 'female-08.svg', 'male-03.svg']);
 });
 
 test('Ангел отображается у детей, умерших в день рождения или до исполнения шести лет', () => {
@@ -27,7 +32,7 @@ test('Ангел отображается у детей, умерших в де�
 });
 
 test('У живых детей и при неполных датах сохраняется обычный портрет', () => {
-  const child: Person = {id: 'child', firstName: 'Саша', gender: 'female'};
+  const child: IPerson = {id: 'child', firstName: 'Саша', gender: 'female'};
   const year = new Date().getFullYear() - 1;
   const birthDate = '01.01.' + year;
   const deathDate = '02.01.' + year;
@@ -39,10 +44,21 @@ test('У живых детей и при неполных датах сохра�
   }
 });
 
+test('Без фотографии и при ошибке её загрузки возвращается одна и та же иллюстрация', () => {
+  const person = {id: 'child', firstName: 'Саша'};
+  const illustration = {photo: undefined, src: '/assets/avatars/male-03.svg'};
+  assert.deepEqual(portraitSource(person), illustration);
+  assert.deepEqual(portraitSource({...person, avatar: '/old.jpg'}, '/old.jpg'), illustration);
+});
+
+test('Ошибка загрузки предыдущего снимка не мешает показать новый', () => {
+  const person = {id: 'child', firstName: 'Саша', avatar: '/new.jpg'};
+  assert.deepEqual(portraitSource(person, '/old.jpg'), {photo: person.avatar, src: person.avatar});
+});
+
 test('Ангел имеет приоритет над фотографией только при подтверждённом возрасте смерти до шести лет', () => {
   const person = {id: 'child', firstName: 'Саша', birthDate: '01.09.1900', avatar: '/archive/photo.webp'};
   assert.equal(portraitSource(person).src, person.avatar);
-  assert.equal(portraitSource(person, person.avatar).src, '/assets/avatars/' + avatarFile(person));
   assert.equal(portraitSource({...person, deathYear: 1901}).src, person.avatar);
   assert.equal(portraitSource({...person, deathDate: '01.09.1906'}).src, person.avatar);
   assert.deepEqual(portraitSource({...person, deathDate: '31.08.1906'}), {photo: undefined, src: '/assets/avatars/angel.svg'});

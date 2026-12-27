@@ -2,8 +2,8 @@ import {expect, jest, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Viewport} from './Viewport';
-import {archive, tree} from '../testFixtures';
-import {library} from '../../library';
+import {archive, tree} from '../../tests/fixtures';
+import {Library} from '../../utils/library';
 
 const branch = archive.branch('anna', 2);
 
@@ -40,7 +40,7 @@ test('после перетаскивания не открывает карто
 test('для 24 человек включает SVG-обзор и открывает анкеты из него', () => {
   const open = jest.fn();
   const people = Array.from({length: 24}, (_, i) => ({id: String(i), firstName: 'Имя' + i, lastName: 'Белов'}));
-  const data = library({...tree, rootId: '0', people: Object.fromEntries(people.map(p => [p.id, p]))});
+  const data = new Library({...tree, rootId: '0', people: Object.fromEntries(people.map(p => [p.id, p]))});
   const filtered = data.branch('0', 1, data.allSurnames);
   render(<Viewport tree={filtered} id="0" depth={filtered.depth} open={open} showReset reset={jest.fn()} />);
   expect(screen.getByLabelText('Дерево по фамилиям, 24 человек')).toBeInTheDocument();

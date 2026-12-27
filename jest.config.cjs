@@ -4,7 +4,7 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: ['<rootDir>/src/**/*.test.tsx'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
-  collectCoverageFrom: ['src/components/**/*.tsx', '!src/components/**/*.test.tsx'],
+  collectCoverageFrom: ['src/App.tsx', 'src/components/**/*.tsx', '!src/components/**/*.test.tsx'],
   coverageProvider: 'v8',
   restoreMocks: true,
   clearMocks: true,

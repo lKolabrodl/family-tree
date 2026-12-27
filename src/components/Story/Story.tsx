@@ -1,10 +1,10 @@
 import React from 'react';
 import Markdown from 'react-markdown';
-import type {Profile} from '../../tree';
+import type {IProfile} from '../../utils/tree';
 import './Story.scss';
 
 interface IStoryProps {
-  readonly profile: Profile;
+  readonly profile: IProfile;
   readonly enlarge: (index: number) => void;
 }
 

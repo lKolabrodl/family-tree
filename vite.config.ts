@@ -46,8 +46,8 @@ export default defineConfig(({command, isPreview}) => ({
   appType: 'mpa',
   server: {
     host: '127.0.0.1',
-    watch: {ignored: ['**/.family-dev/**', '**/.family-build-*/**', '**/dist-demo/**']},
-    fs: {allow: ['index.html', 'src', 'assets/avatars', 'assets/awards', 'node_modules', '.family-dev/archive']},
+    watch: {ignored: ['**/.family-dev/**', '**/.family-build-*/**']},
+    fs: {allow: ['index.html', 'src', 'assets/avatars', 'assets/awards', 'assets/icons', 'node_modules', '.family-dev/archive']},
   },
   preview: {host: '127.0.0.1'},
 }));

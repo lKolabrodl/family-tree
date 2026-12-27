@@ -1,24 +1,23 @@
 import React from 'react';
 import {ChevronDown, Info, Layers, ListFilter, Printer, Search, UsersRound, X} from 'lucide-react';
-import type {SurnameGroup} from '../../surnames';
-import brand from '../../sprig.svg';
+import type {ISurnameGroup} from '../../utils/surnames';
+import brand from '../../../assets/icons/sprig.svg';
 import './Header.scss';
 
 interface IHeaderProps {
-  readonly demo: boolean;
   readonly depth: number;
   readonly max: number; // *Сколько поколений известно для выбранного человека.*
   readonly onSearch: () => void;
   readonly onAbout?: () => void; // *Открывает сведения о создателе древа и его контакты.*
   readonly onDepthChange: (depth: number) => void;
   readonly onFamilies: () => void;
-  readonly selected: SurnameGroup[];
+  readonly selected: ISurnameGroup[];
   readonly allCount?: number; // *Число анкет при просмотре всего архива, включая людей без фамилии.*
   readonly onClear: () => void;
 }
 
 export const Header: React.FC<IHeaderProps> = props => {
-  const {demo, depth, max, onAbout, onSearch, onDepthChange, onFamilies, selected, allCount, onClear} = props;
+  const {depth, max, onAbout, onSearch, onDepthChange, onFamilies, selected, allCount, onClear} = props;
 
   const count = allCount ?? selected.reduce((sum, group) => sum + group.members.length, 0);
 
@@ -32,7 +31,6 @@ export const Header: React.FC<IHeaderProps> = props => {
             <Info aria-hidden="true" />
           </button>
         )}
-        {demo && <span className="sample" title="Вымышленная семья">Пример</span>}
       </div>
       <div className="tools">
         <button className="find" aria-label="Найти человека" onClick={onSearch}>

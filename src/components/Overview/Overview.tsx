@@ -1,13 +1,14 @@
 import React, {useMemo} from 'react';
-import {shortName, treeLabel, years, type Person} from '../../tree';
-import {familyStyle, type Scene} from '../../layout';
+import {shortName, treeLabel, type IPerson} from '../../utils/tree';
+import {years} from '../../utils/date';
+import {familyStyle, type IScene} from '../../utils/layout';
 import {AwardMark} from '../AwardMark/AwardMark';
 import {Portrait} from '../Portrait/Portrait';
-import {CoupleConnection, curve, type Projection} from '../Connection/Connection';
+import {CoupleConnection, curve, type IProjection} from '../Connection/Connection';
 import './Overview.scss';
 
 interface IOverviewProps {
-  readonly scene: Scene;
+  readonly scene: IScene;
   readonly depth: number;
   readonly w: number; // *Ширина видимой области в пикселях.*
   readonly h: number; // *Высота видимой области в пикселях.*
@@ -15,14 +16,14 @@ interface IOverviewProps {
   readonly height: number; // *Высота всего дерева с учётом масштаба.*
   readonly x: number;
   readonly y: number;
-  readonly open: (p: Person) => void;
+  readonly open: (p: IPerson) => void;
 }
 
 export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, height, x, y, open}) => {
   const all = useMemo(() => positions(scene), [scene]);
 
   const _edge = (level: number) => height * Math.pow(level / depth, depth >= 8 ? 1.35 : 1);
-  const projected = new Map<string, Projection>();
+  const projected = new Map<string, IProjection>();
   const labels = [];
   const wires = [];
   for (const {node, center, gap} of all) {
@@ -111,7 +112,7 @@ export const Overview: React.FC<IOverviewProps> = ({scene, depth, w, h, width, h
 
 // In a deep pedigree each generation has roughly twice as many positions as
 // the previous one. Measure actual neighbours, including any incomplete branches.
-function positions(scene: Scene) {
+function positions(scene: IScene) {
   const rows = new Map<number, typeof scene.nodes>();
   for (const node of scene.nodes) {
     const row = node.row;

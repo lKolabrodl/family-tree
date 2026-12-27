@@ -1,11 +1,11 @@
 import React, {useEffect, useRef} from 'react';
-import type {Profile} from '../../tree';
+import type {IProfile} from '../../utils/tree';
 import {Slide} from '../Slide/Slide';
 import {arrows} from './arrows';
 import './Album.scss';
 
 interface IAlbumProps {
-  readonly profile: Profile;
+  readonly profile: IProfile;
   readonly index: number;
   readonly select: (index: number) => void;
   readonly enlarge: (index: number) => void;

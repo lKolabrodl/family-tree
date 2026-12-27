@@ -1,13 +1,13 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ChevronDown, Folder, Search, UsersRound} from 'lucide-react';
-import type {Library} from '../../library';
-import {familyStyle} from '../../layout';
-import {surnameHue, surnameSections, type SurnameGroup} from '../../surnames';
+import type {ILibrary} from '../../utils/library';
+import {familyStyle} from '../../utils/layout';
+import {surnameHue, surnameSections, type ISurnameGroup} from '../../utils/surnames';
 import {Row} from '../Row/Row';
 import './FamilyPicker.scss';
 
 interface IFamilyPickerProps {
-  readonly archive: Library;
+  readonly archive: ILibrary;
   readonly selected: ReadonlySet<number>;
   readonly apply: (indices: ReadonlySet<number>) => void;
   readonly choose: (id: string) => void; // *Открывает дерево выбранного родственника.*
@@ -36,7 +36,7 @@ export const FamilyPicker: React.FC<IFamilyPickerProps> = ({archive, selected, a
     setDraft(next);
   };
 
-  const _renderGroup = ({name, index, members}: SurnameGroup): React.ReactElement => {
+  const _renderGroup = ({name, index, members}: ISurnameGroup): React.ReactElement => {
     const opened = expanded === index;
     const checked = draft.has(index);
     return (

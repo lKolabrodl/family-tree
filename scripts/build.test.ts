@@ -5,19 +5,40 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import sharp from 'sharp';
 import {buildArchive} from './prepare.ts';
-import {library} from '../src/library.ts';
+import {Library} from '../src/utils/library.ts';
 
+/** Создаёт отдельные папки исходников и результата, чтобы проверить повторную сборку на тех же файлах. */
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'family-tree-'));
   const dir = join(root, 'source'),
     output = join(root, 'dist');
   await mkdir(dir);
-  const build = () => buildArchive({dir, demo: false}, join(output, 'archive'));
+  const build = () => buildArchive({dir}, join(output, 'archive'));
   t.after(() => rm(root, {recursive: true, force: true, maxRetries: 3}));
   const get = (path: string) => readFile(join(output, path));
   const tree = async () => JSON.parse((await get('/archive/tree.json')).toString());
   return {dir, build, get, tree};
 }
+
+test('Сборка сохраняет порядок анкет между группами и меняет адрес только обновлённой карточки', async t => {
+  const {dir, build, tree} = await fixture(t);
+  // Девять анкет занимают две полные группы по четыре и одну неполную.
+  const children = Array.from({length: 9}, (_, i) => ({
+    id: 'p' + (9 - i), firstName: 'Анна', description: 'История ' + i,
+  }));
+  const save = () => writeFile(join(dir, 'home.json'), JSON.stringify({children}));
+  await save();
+  await build();
+  const before = await tree();
+  assert.deepEqual(Object.keys(before.people), children.map(p => p.id));
+
+  children[4].description = 'Обновлённая история';
+  await save();
+  await build();
+  const after = await tree();
+  const changed = Object.keys(after.people).filter(id => before.people[id].detail !== after.people[id].detail);
+  assert.deepEqual(changed, [children[4].id]);
+});
 
 test('Карточка получает награды из списка в истории, без ссылок и других разделов', async t => {
   const {dir, build, get, tree} = await fixture(t);
@@ -175,7 +196,6 @@ test('Дерево и фото работают без исходников', as
   await build();
   await rm(dir, {recursive: true});
   const obj = await tree();
-  assert.equal(obj.demo, false);
   assert.equal(obj.people.me.firstName, 'Анна');
   assert.equal(obj.people.me.detail, undefined);
   const photo = await get(obj.people.me.avatar);
@@ -204,7 +224,7 @@ test('Изменения видны после пересборки. Ошибк�
   await put('Вера');
   await build();
   await put('Нина');
-  const lib = library(await tree());
+  const lib = new Library(await tree());
   assert.equal(lib.profile('a').person.gender, 'female');
   assert.equal(lib.profile('a').person.birthDate, '08.02.1922');
   assert.equal(lib.profile('a').person.deathDate, '11.12.1998');

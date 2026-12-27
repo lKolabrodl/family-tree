@@ -1,12 +1,13 @@
 import {readFile} from 'node:fs/promises';
 import sharp from 'sharp';
 import {mediaPath, pictures} from './data.ts';
-import type {AwardEntry} from './schema.ts';
+import type {IAwardEntry} from './schema.ts';
 import type {imageBuilder} from './images.ts';
-import type {Award} from '../src/tree.ts';
+import type {IAward} from '../src/utils/tree.ts';
 
 // Общее назначение награды не подменяет личную запись из наградного листа.
 const wartime = 'Вручали за храбрость, стойкость и мужество в годы войны';
+/** Правила распознавания названия, имя встроенного значка без расширения и необязательная подсказка. */
 const catalogue: [RegExp, string, string?][] = [
   [/^орден святого станислава (?:iii|3(?:-й)?) степени$/, 'stanislav-3'],
   [/^орден святого владимира (?:iv|4(?:-й)?) степени с мечами и бантом$/, 'vladimir-4-swords-bow'],
@@ -30,7 +31,12 @@ const catalogue: [RegExp, string, string?][] = [
   [/^за доблестный труд.*ленина$/, 'lenin', 'Вручали за доблестный труд к 100-летию со дня рождения В. И. Ленина'],
 ];
 
-function identify(award: Award): Award {
+/**
+ * Ищет встроенный значок по названию награды. Исходное написание остаётся в карточке.
+ * Для неизвестной награды сохраняет данные из анкеты без подстановки значка.
+ */
+function identify(award: IAward): IAward {
+  // Удаляем слово «медаль» лишь у названий, где оно необязательно. «Медаль Ушакова» ищем целиком.
   const title = award.name.replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').replace(/^(?:юбилейная )?медаль (?=за |ветеран )/i, '');
   const name = title.toLowerCase();
   const entry = catalogue.find(([pattern]) => pattern.test(name));
@@ -39,27 +45,44 @@ function identify(award: Award): Award {
   return {...award, icon: '/assets/awards/' + file + '.svg', hint: award.reason ? undefined : hint ?? title};
 }
 
-// Берём только обычный список сразу под заголовком. Оставляем фотографии,
-// ссылки на документы и остальной текст в исходной истории.
-export function storyAwards(story: string): AwardEntry[] {
+/**
+ * Извлекает первый маркированный список после заголовка «Награды» в истории человека.
+ * Пропускает пустые строки и заканчивает чтение на ссылке в начале пункта или другом блоке текста.
+ *
+ * @param story Исходный Markdown. Для дат поддерживаются «· 1945» и «· 9.5.1945».
+ * @returns Награды в порядке перечисления. Дата остаётся строкой в исходном написании.
+ */
+export function storyAwards(story: string): IAwardEntry[] {
   const lines = story.split(/\r?\n/);
   const heading = lines.findIndex(line => /^#{1,6}\s+Награды\s*$/iu.test(line));
   if (heading < 0) return [];
-  const awards: AwardEntry[] = [];
+  const awards: IAwardEntry[] = [];
   for (const line of lines.slice(heading + 1)) {
     if (!line.trim()) continue;
     const item = /^[-*+]\s+(.+)$/.exec(line.trim());
     if (!item || item[1].startsWith('[')) break;
+    // Отделяем только дату в конце строки. Остальные точки и разделители остаются частью названия.
     const [, name, date] = /^(.+?)(?:\s+·\s+(\d{1,2}\.\d{1,2}\.\d{4}|\d{4}))?$/.exec(item[1])!;
     awards.push({name, date});
   }
   return awards;
 }
 
-export async function prepareAwards(dir: string, folder: string | undefined, awards: AwardEntry[], image: ReturnType<typeof imageBuilder>): Promise<Award[]> {
-  const result: Award[] = [];
+/**
+ * Подготавливает награды для карточки и сохраняет порядок страниц наградных листов.
+ * Указанный в анкете значок имеет приоритет над встроенным каталогом.
+ *
+ * @param dir Корень архива с общей папкой awards.
+ * @param folder Папка семьи, где находятся фотографии и сканы владельца награды.
+ * @param awards Записи из анкеты или списка в истории.
+ * @param image Обработчик изображений текущей сборки.
+ * @returns Записи с адресами значков, миниатюрами и полными изображениями документов.
+ * @throws Если файл не найден, повреждён или пользовательский значок имеет другой формат.
+ */
+export async function prepareAwards(dir: string, folder: string | undefined, awards: IAwardEntry[], image: ReturnType<typeof imageBuilder>): Promise<IAward[]> {
+  const result: IAward[] = [];
   for (const {document, ...entry} of awards) {
-    const award: Award = entry;
+    const award: IAward = entry;
     if (document) {
       award.documents = [];
       for (const page of pictures(document)) {
@@ -73,6 +96,7 @@ export async function prepareAwards(dir: string, folder: string | undefined, awa
     }
     const path = await mediaPath(dir, 'awards', award.icon);
     const bytes = await readFile(path);
+    // Проверяем содержимое файла, поскольку расширение .svg само по себе не подтверждает формат.
     const metadata = await sharp(bytes).metadata();
     if (metadata.format !== 'svg') throw new Error(award.icon + ': нужен рисунок SVG');
     // Отображаем через img. Разметка из архива не вставляется в DOM.

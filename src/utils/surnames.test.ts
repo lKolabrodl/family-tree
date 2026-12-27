@@ -1,12 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {library} from './library.ts';
+import {Library} from './library.ts';
 import {layout} from './layout.ts';
-import {filterBranch, matchesSurname, surnameHue, surnameKey, surnameSections} from './surnames.ts';
-import {mergeFamilies} from '../scripts/data.ts';
+import {filterBranch, matchesSurname, surnameGroups, surnameHue, surnameKey, surnameLookup, surnameNumbers, surnameSections} from './surnames.ts';
+import {mergeFamilies} from '../../scripts/data.ts';
 
-const archive = library({
-  demo: true,
+const archive = new Library({
   rootId: 'anna',
   people: {
     anna: {id: 'anna', firstName: 'Анна', lastName: 'Белова', father: 'oleg', mother: 'irina'},
@@ -24,6 +23,54 @@ const archive = library({
 const branch = archive.branch('anna', 3);
 const family = (name: string) => archive.families().find(group => surnameKey(group.name) === surnameKey(name))!;
 
+test('Мужская и женская формы фамилии дают одинаковый ключ', () => {
+  assert.equal(surnameKey(' Семёнова '), surnameKey('СЕМЕНОВ'));
+  assert.equal(surnameKey('Чернышевская-Соколова'), surnameKey('Чернышевский-Соколов'));
+  assert.equal(surnameKey('Толстая'), surnameKey('Толстой'));
+  assert.equal(surnameKey('Фомина'), surnameKey('Фомин'));
+  assert.notEqual(surnameKey('Фомина'), surnameKey('Фоминова'));
+  assert.equal(surnameKey(), '');
+});
+
+test('Повтор варианта внутри группы допустим, а совпадение двух групп вызывает ошибку', () => {
+  const entry = {name: 'Белов', aliases: ['Белова', 'Семёновы']};
+  const lookup = surnameLookup([entry]);
+  assert.equal(lookup.get(surnameKey('Белова')), entry);
+  assert.equal(lookup.get(surnameKey('Семенов')), entry);
+  assert.throws(() => surnameLookup([entry, {name: 'Семенова', aliases: []}]), /«Белов» и «Семенова»/);
+});
+
+test('Словарь объединяет разные написания, сохраняя исходные фамилии и индекс архива', () => {
+  const people = {
+    a: {id: 'a', firstName: 'Алексей', lastName: 'Петров', surnameIndex: 17},
+    b: {id: 'b', firstName: 'Мария', lastName: 'Петренко', surnameIndex: 17},
+  };
+  const entries = [{name: 'Петровы', aliases: ['Петренко']}];
+  const groups = surnameGroups(people, entries);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].name, 'Петровы');
+  assert.deepEqual(groups[0].members.map(p => p.lastName), ['Петров', 'Петренко']);
+  assert.deepEqual(surnameNumbers(people, entries), new Map([['a', 17], ['b', 17]]));
+});
+
+test('Для боковой ветви фильтр сохраняет короткий путь через партнёра и пропускает остальных родственников', () => {
+  const lib = new Library({
+    rootId: 'me',
+    people: {
+      me: {id: 'me', firstName: 'Алексей', partners: ['wife'], children: ['son']},
+      wife: {id: 'wife', firstName: 'Вера', partners: ['me'], children: ['son'], mother: 'mother'},
+      son: {id: 'son', firstName: 'Олег', father: 'me', mother: 'wife'},
+      mother: {id: 'mother', firstName: 'Ирина', lastName: 'Орлова', children: ['wife']},
+    },
+  });
+  const group = lib.families().find(item => item.name === 'Орлова')!;
+  const view = lib.branch('me', 2, new Set([group.index]));
+  assert.deepEqual(view.rows, [['mother'], ['me', 'wife']]);
+  assert.equal(view.depth, 2);
+  assert.equal(view.people.son, undefined);
+  assert.equal(lib.person('son')?.firstName, 'Олег');
+});
+
 test('В выборе доступны все фамилии архива, включая родню вне текущей ветви', () => {
   assert.equal(archive.families().length, 5);
   assert.deepEqual(family('Белов').members.map(p => p.id), ['anna', 'oleg', 'lev']);
@@ -33,8 +80,8 @@ test('В выборе доступны все фамилии архива, вк�
 });
 
 test('Фильтр объединяет анкеты без фамилии, сохраняя имена и учитывая девичью фамилию', () => {
-  const lib = library({
-    demo: true, rootId: 'son', people: {
+  const lib = new Library({
+    rootId: 'son', people: {
       son: {id: 'son', firstName: 'Илья', lastName: 'Белов', father: 'dad', mother: 'mom'},
       dad: {id: 'dad', firstName: 'Пётр'},
       mom: {id: 'mom', firstName: 'Мария', maidenName: 'Орлова'},
@@ -124,8 +171,8 @@ test('От выбранного человека видны и родители,
       children: [{id: 'son', firstName: 'Лев', lastName: 'Король'}],
     }},
     {file: 'b', value: {father: {id: 'grandpa', firstName: 'Яков', lastName: 'Король'}, children: ['dad']}},
-  ], false, 'dad');
-  const lib = library({...tree, surnames: [
+  ], 'dad');
+  const lib = new Library({...tree, surnames: [
     {name: 'Король', aliases: ['Короли']},
     {name: 'Фомины', aliases: ['Фомин', 'Фомина']},
   ]});
@@ -162,11 +209,11 @@ test('От выбранного человека видны и родители,
 
 test('Супруги стоят рядом, а место пары среди братьев определяется годом рождения мужа', () => {
   const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
-  const lib = library(mergeFamilies([
+  const lib = new Library(mergeFamilies([
     {file: 'parents', value: {father: person('parent'), children: [person('younger', 1912), person('middle', 1907), person('older', 1899)]}},
     {file: 'first', value: {father: 'older', mother: person('wife')}},
     {file: 'second', value: {father: 'middle', mother: person('spouse', 1895), children: [person('child', 1937)]}},
-  ], false, 'child'));
+  ], 'child'));
   for (const focus of ['child', 'parent', 'wife']) {
     const view = lib.branch(focus, 3, lib.allSurnames);
     for (const small of [true, false]) {
@@ -181,7 +228,7 @@ test('Супруги стоят рядом, а место пары среди б
 
 test('Дети двух братьев идут в порядке ветвей, даже если у младшего брата дети старше', () => {
   const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
-  const lib = library(mergeFamilies([
+  const lib = new Library(mergeFamilies([
     {file: 'grandparent', value: {father: person('grandpa'), children: [person('older', 1950), person('younger', 1955)]}},
     {file: 'left', value: {father: 'older', children: [person('unknown'), person('late', 1985)]}},
     {file: 'right', value: {father: 'younger', children: [person('second', 1984), person('first', 1980)]}},
@@ -203,7 +250,7 @@ test('Дети двух братьев идут в порядке ветвей, 
 
 test('Супруги из разных ветвей стоят на их границе, а дети соседних семей не пересекают их линии', () => {
   const person = (id: string, birthYear?: number) => ({id, firstName: id, lastName: 'Белов', birthYear});
-  const lib = library(mergeFamilies([
+  const lib = new Library(mergeFamilies([
     {file: 'grandparents', value: {father: person('ancestor'), children: [person('a', 1910), person('b', 1920)]}},
     {file: 'a', value: {father: 'a', children: [person('uncle', 1940)]}},
     {file: 'b', value: {father: 'b', children: [person('mother', 1950)]}},
@@ -229,7 +276,7 @@ test('Супруги из разных ветвей стоят на их гра�
 
 test('Если предки известны только с одной стороны, другая ветвь остаётся над своими детьми', () => {
   const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
-  const lib = library(mergeFamilies([
+  const lib = new Library(mergeFamilies([
     {file: 'son', value: {father: person('dad'), mother: person('mom'), children: [person('son')]}},
     {file: 'dad', value: {father: person('a'), mother: person('b'), children: ['dad']}},
     {file: 'mom', value: {father: person('c'), mother: person('d'), children: ['mom']}},
@@ -244,11 +291,11 @@ test('Если предки известны только с одной стор
 
 test('У общих детей одна развилка на пару, а у ребёнка с одним видимым родителем отдельная линия', () => {
   const person = (id: string) => ({id, firstName: id, lastName: 'Белов'});
-  const lib = library(mergeFamilies([
+  const lib = new Library(mergeFamilies([
     {file: 'a', value: {father: person('dad'), mother: person('mom'), children: [person('son'), person('daughter')]}},
     {file: 'b', value: {father: 'son', children: [person('grandchild')]}},
     {file: 'c', value: {father: 'dad', mother: person('other'), children: [person('sibling')]}},
-  ], false, 'son'));
+  ], 'son'));
   const view = lib.branch('son', 2, new Set(lib.families().map(group => group.index)));
   for (const small of [true, false]) {
     const scene = layout(view, view.focusId, view.depth, small);
@@ -273,7 +320,7 @@ test('Видны братья, сёстры, боковые ветви и отд
     {file: 'b', value: {father: 'brother', children: [{id: 'nephew', firstName: 'Лев', lastName: 'Белов'}]}},
     {file: 'c', value: {children: [{id: 'separate', firstName: 'Ольга', lastName: 'Белова'}]}},
   ]);
-  const lib = library(tree);
+  const lib = new Library(tree);
   const belov = lib.families().find(g => matchesSurname(g, 'Беловы'))!;
   const view = lib.branch('sister', 2, new Set([belov.index]));
   const scene = layout(view, view.focusId, view.depth, false);

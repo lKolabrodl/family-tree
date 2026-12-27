@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {kinship, stepLabel} from './kinship.ts';
-import type {Person, Tree} from './tree.ts';
+import type {IPerson, ITree} from './tree.ts';
 
-function person(id: string, gender?: Person['gender'], father?: string, mother?: string): Person {
+function person(id: string, gender?: IPerson['gender'], father?: string, mother?: string): IPerson {
   return {id, firstName: id, gender, father, mother};
 }
 
-const people: Tree['people'] = {
+const people: ITree['people'] = {
   me: person('me', 'female', 'dad', 'mom'),
   mom: {...person('mom', 'female', 'grandpa', 'grandma'), partners: ['dad'], children: ['me']},
   dad: {...person('dad', 'male'), partners: ['mom'], children: ['me']},
@@ -51,7 +51,7 @@ test('выбирает ближайшего общего предка и вос�
 });
 
 test('различает общих родителей и неполные данные', () => {
-  const check = (child: Person) => kinship({...people, child}, 'me', 'child')?.title;
+  const check = (child: IPerson) => kinship({...people, child}, 'me', 'child')?.title;
   assert.equal(check(person('child', 'male', 'dad', 'other')), 'Ваш единокровный брат');
   assert.equal(check(person('child', 'female', 'other', 'mom')), 'Ваша единоутробная сестра');
   assert.equal(check(person('child', 'female', 'dad')), 'Ваша сестра');
@@ -82,4 +82,32 @@ test('отличает детей от людей без известной св
   assert.equal(find('mom', 'me')?.title, 'Ваша дочь');
   assert.equal(find('me', 'other'), undefined);
   assert.equal(find('missing', 'me'), undefined);
+});
+
+test('выбирает кратчайший полный путь, даже если первым встретился другой общий предок', () => {
+  const family = {
+    ...people,
+    dad: person('dad', 'male', 'ancestor'),
+    ancestor: person('ancestor', 'male'),
+    relative: person('relative', 'female', 'ancestor'),
+    aunt: person('aunt', 'female', undefined, 'relative'),
+    cousin: person('cousin', 'female', 'uncle', 'aunt'),
+  };
+  // Через предка по отцу пять шагов, через дедушку по матери — четыре.
+  const result = kinship(family, 'me', 'cousin')!;
+  assert.deepEqual(result.path.map(p => p.id), ['me', 'mom', 'grandpa', 'uncle', 'cousin']);
+  assert.equal(result.side, 'По линии матери');
+});
+
+test('общий ребёнок связывает родителей без известного кровного родства', () => {
+  const family = {
+    dad: {...person('dad', 'male'), children: ['child']},
+    mom: {...person('mom', 'female'), children: ['child']},
+    child: person('child', undefined, 'dad', 'mom'),
+  };
+  const result = kinship(family, 'dad', 'mom')!;
+  assert.equal(result.title, 'Связь через семью');
+  assert.deepEqual(result.path.map(p => p.id), ['dad', 'child', 'mom']);
+  assert.equal(stepLabel(result.path, 1), 'Ваш ребёнок');
+  assert.equal(stepLabel(result.path, 2), 'мать');
 });

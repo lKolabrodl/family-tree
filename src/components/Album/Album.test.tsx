@@ -2,7 +2,7 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Album} from './Album';
-import {profile} from '../testFixtures';
+import {profile} from '../../tests/fixtures';
 
 test('выделяет текущую миниатюру и позволяет выбрать другой снимок или увеличить текущий', async () => {
   const select = jest.fn();

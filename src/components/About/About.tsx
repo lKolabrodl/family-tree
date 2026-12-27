@@ -1,10 +1,10 @@
 import React from 'react';
 import {ArrowUpRight, Mail, Send} from 'lucide-react';
-import type {SiteContact} from '../../tree';
+import type {ISiteContact} from '../../utils/tree';
 import './About.scss';
 
 interface IAboutProps {
-  readonly contact: SiteContact; // *Публичные контакты создателя древа.*
+  readonly contact: ISiteContact; // *Публичные контакты создателя древа.*
 }
 
 export const About: React.FC<IAboutProps> = ({contact}) => {

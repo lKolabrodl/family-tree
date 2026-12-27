@@ -1,8 +1,9 @@
 import React, {lazy, Suspense, useState, useEffect} from 'react';
 import {TreeDeciduous} from 'lucide-react';
-import {fullName, lifeDates, type Person, type Detail} from '../../tree';
-import {get} from '../../load';
-import type {Library} from '../../library';
+import {fullName, type IPerson, type IDetail} from '../../utils/tree';
+import {lifeDates} from '../../utils/date';
+import {get} from '../../api/load';
+import type {ILibrary} from '../../utils/library';
 import {Row} from '../Row/Row';
 import {Finder} from '../Finder/Finder';
 import {Relationship} from './Relationship';
@@ -13,19 +14,19 @@ import {Lightbox} from '../Lightbox/Lightbox';
 import './Card.scss';
 
 interface ICardProps {
-  readonly p: Person;
-  readonly archive: Library;
-  readonly me?: Person;
+  readonly p: IPerson;
+  readonly archive: ILibrary;
+  readonly me?: IPerson;
   readonly identify: (id?: string) => void; // *Выбирает человека для расчёта родства или сбрасывает выбор.*
   readonly choose: (id: string) => void; // *Показывает дерево выбранного человека.*
-  readonly follow: (person: Person) => void; // *Открывает карточку родственника без смены корня дерева.*
+  readonly follow: (person: IPerson) => void; // *Открывает карточку родственника без смены корня дерева.*
 }
 
 export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, identify}) => {
   const [findingMe, setFindingMe] = useState<boolean>(false);
   const [index, select] = useState<number>(0);
   const [expanded, expand] = useState<boolean>(false);
-  const [extra, setExtra] = useState<Detail>();
+  const [extra, setExtra] = useState<IDetail>();
   const [error, fail] = useState<string>('');
   const [tab, view] = useState<string>('Родные');
   const detail = {...archive.profile(p.id), ...extra};
@@ -40,7 +41,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   useEffect(() => {
     if (!p.detail) return;
     const controller = new AbortController();
-    get<Detail>(p.detail, controller.signal)
+    get<IDetail>(p.detail, controller.signal)
       .then(setExtra)
       .catch(e => {
         if (!controller.signal.aborted) fail(e.message);
@@ -69,7 +70,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   if (detail.story) tabs.push('История');
   if (detail.photos.length) tabs.push('Фото');
   if (awards.length) tabs.push('Награды');
-  const groups: [string, Person[]][] = [
+  const groups: [string, IPerson[]][] = [
     ['Родители', detail.parents],
     ['Братья и сёстры', detail.siblings],
     [spouseHeading(detail.partners), detail.partners],
@@ -132,7 +133,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   );
 };
 
-function spouseHeading(spouses: Person[]): string {
+function spouseHeading(spouses: IPerson[]): string {
   if (spouses.length !== 1) return 'Супруги';
   if (spouses[0].gender === 'male') return 'Муж';
   if (spouses[0].gender === 'female') return 'Жена';

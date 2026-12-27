@@ -1,6 +1,5 @@
 /node_modules/
 /dist/
-/dist-demo/
 /.family-build-*/
 /.family-dev/
 /.idea/
@@ -15,7 +14,6 @@
 !/data/orlov-mirova/
 !/data/orlov-sokolova/
 !/data/sokolov-lukina/
-/demo-1000/
 .env
 .env.*
 !.env.example

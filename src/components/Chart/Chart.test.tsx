@@ -2,8 +2,8 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Chart} from './Chart';
-import {layout} from '../../layout';
-import {ivan, tree} from '../testFixtures';
+import {layout} from '../../utils/layout';
+import {ivan, tree} from '../../tests/fixtures';
 
 test('разделяет ветви родителей, выделяет корень и открывает выбранную карточку', async () => {
   const open = jest.fn();

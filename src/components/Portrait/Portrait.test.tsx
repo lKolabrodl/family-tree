@@ -1,7 +1,7 @@
 import {expect, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Portrait} from './Portrait';
-import {ivan} from '../testFixtures';
+import {ivan} from '../../tests/fixtures';
 
 test('при ошибке заменяет фото иллюстрацией и пробует новое фото при смене адреса', () => {
   const {rerender} = render(<Portrait person={{...ivan, avatar: '/old.jpg'}} lazy />);

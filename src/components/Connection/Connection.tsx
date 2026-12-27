@@ -1,9 +1,9 @@
 import React from 'react';
-import {familyStyle, type Couple, type Link, type Node} from '../../layout';
+import {familyStyle, type ICouple, type ILink, type INode} from '../../utils/layout';
 import './Connection.scss';
 
 interface IConnectionProps {
-  readonly link: Link;
+  readonly link: ILink;
   readonly radius: number;
   readonly small: boolean; // *Используется ли компактная раскладка.*
 }
@@ -26,11 +26,11 @@ export const Connection: React.FC<IConnectionProps> = ({link, radius, small}) =>
   );
 };
 
-export type Projection = {cx: number; cy: number; r: number; end: number};
+export type IProjection = {cx: number; cy: number; r: number; end: number};
 
 interface ICoupleConnectionProps {
-  readonly pair: Couple; // *Родители и их общие дети, видимые после фильтрации.*
-  readonly project: (node: Node) => Projection; // *Положение портрета и нижняя граница подписи.*
+  readonly pair: ICouple; // *Родители и их общие дети, видимые после фильтрации.*
+  readonly project: (node: INode) => IProjection; // *Положение портрета и нижняя граница подписи.*
   readonly overview?: boolean; // *В обзоре размеры линий зависят от масштаба.*
 }
 
@@ -75,11 +75,11 @@ export const CoupleConnection: React.FC<ICoupleConnectionProps> = ({pair, projec
   );
 };
 
-export function labelEnd(node: Node, small: boolean) {
+export function labelEnd(node: INode, small: boolean) {
   return node.y + (node.branch === 'root' ? (small ? 109 : 134) : (small ? 108 : 117));
 }
 
-function partnerLine(left: Projection, right: Projection, adjacent: boolean, overview = false) {
+function partnerLine(left: IProjection, right: IProjection, adjacent: boolean, overview = false) {
   if (adjacent) {
     if (overview) return `M${left.cx} ${left.cy}L${right.cx} ${right.cy}`;
     return `M${left.cx + left.r + 6} ${left.cy}H${right.cx - right.r - 6}`;

@@ -1,13 +1,13 @@
 import {expect, test} from '@jest/globals';
 import {render} from '@testing-library/react';
 import {Connection, CoupleConnection} from './Connection';
-import type {Node} from '../../layout';
-import {anna, ivan, vera} from '../testFixtures';
+import type {INode} from '../../utils/layout';
+import {anna, ivan, vera} from '../../tests/fixtures';
 
-const a: Node = {key: 'a', person: ivan, x: 50, y: 50, row: 0, branch: 'father'};
-const b: Node = {key: 'b', person: vera, x: 250, y: 50, row: 0, branch: 'mother'};
-const child: Node = {key: 'c', person: anna, x: 150, y: 300, row: 1, branch: 'root'};
-const project = ({x, y}: Node) => ({cx: x, cy: y, r: 20, end: y + 100});
+const a: INode = {key: 'a', person: ivan, x: 50, y: 50, row: 0, branch: 'father'};
+const b: INode = {key: 'b', person: vera, x: 250, y: 50, row: 0, branch: 'mother'};
+const child: INode = {key: 'c', person: anna, x: 150, y: 300, row: 1, branch: 'root'};
+const project = ({x, y}: INode) => ({cx: x, cy: y, r: 20, end: y + 100});
 
 test('линию от одного родителя ведёт от подписи до верхнего края узла ребёнка', () => {
   const {container} = render(<svg><Connection link={{a, child}} radius={20} small={false} /></svg>);

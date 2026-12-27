@@ -2,8 +2,8 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Finder} from './Finder';
-import {library} from '../../library';
-import {archive, tree} from '../testFixtures';
+import {Library} from '../../utils/library';
+import {archive, tree} from '../../tests/fixtures';
 
 test('находит человека по году и выбирает первый результат по Enter', async () => {
   const choose = jest.fn();
@@ -25,7 +25,7 @@ test('показывает сообщение при пустой выдаче �
 test('добавляет результаты по 30 и сбрасывает лимит при изменении запроса', async () => {
   const choose = jest.fn();
   const people = Array.from({length: 31}, (_, i) => ({id: String(i), firstName: 'Имя' + String(i).padStart(2, '0')}));
-  const data = library({...tree, rootId: '0', people: Object.fromEntries(people.map(p => [p.id, p]))});
+  const data = new Library({...tree, rootId: '0', people: Object.fromEntries(people.map(p => [p.id, p]))});
   render(<Finder archive={data} choose={choose} />);
   expect(screen.queryByRole('button', {name: 'Имя30'})).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', {name: 'Показать ещё'}));

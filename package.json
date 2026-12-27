@@ -8,11 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "demo:1000": "node scripts/build.ts --thousand && vite preview --outDir dist-demo --port 49318",
     "build": "tsc --noEmit && node scripts/build.ts",
     "build:data": "node scripts/build.ts --data",
     "start": "npm run preview",
     "preview": "vite preview",
+    "lint": "eslint \"**/*.{ts,tsx}\"",
     "test": "npm run test:node && npm run test:components",
     "test:node": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "test:components": "jest",
@@ -20,7 +20,7 @@
     "ids": "node scripts/cli.ts ids",
     "init:data": "node scripts/cli.ts init",
     "schema": "node scripts/cli.ts schema",
-    "verify": "npm test && npm run check:data && npm run build"
+    "verify": "npm run lint && npm test && npm run check:data && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "5.3.1",
@@ -33,6 +33,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@babel/core": "7.29.21",
+    "@babel/eslint-parser": "7.29.20",
     "@jest/globals": "30.5.2",
     "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
@@ -44,6 +46,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "eslint": "9.39.5",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "sass": "1.109.0",

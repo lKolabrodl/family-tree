@@ -2,7 +2,7 @@ import {expect, test} from '@jest/globals';
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {AwardBadges, AwardList} from './Awards';
-import {profile} from '../testFixtures';
+import {profile} from '../../tests/fixtures';
 
 const award = {
   name: 'Медаль', date: 1980, reason: 'За труд', icon: '/assets/awards/medal.svg',

@@ -6,15 +6,35 @@ import {tmpdir} from 'node:os';
 import {buildArchive} from './prepare.ts';
 import {album, baseDir, mergeFamilies, readTree} from './data.ts';
 import {jsonSchema} from './schema.ts';
-import {generations, layout} from '../src/layout.ts';
-import {library} from '../src/library.ts';
-import {surnameKey, surnameNumbers} from '../src/surnames.ts';
-import {lifeDates, treeLabel, years} from '../src/tree.ts';
+import {layout} from '../src/utils/layout.ts';
+import {Library} from '../src/utils/library.ts';
+import {surnameNumbers} from '../src/utils/surnames.ts';
+import {generations} from '../src/utils/tree.ts';
+import {years} from '../src/utils/date.ts';
 
 const a = {id: 'a', firstName: 'Ира'};
 const b = {id: 'b', firstName: 'Борис'};
 const c = {id: 'c', firstName: 'Вера'};
+
+/** Имитирует нумерованные файлы семей, чтобы проверять связи и сообщения об ошибках без записи на диск. */
 const merge = (...items: unknown[]) => mergeFamilies(items.map((value, i) => ({file: i + '.json', value})));
+
+test('Повторная ссылка на одну семью дополняет список детей без дублирования связей', () => {
+  const {people} = merge({father: b, mother: a, children: [c]}, {
+    father: 'b', mother: 'a', children: ['c', {id: 'd', firstName: 'Лев'}],
+  });
+  assert.deepEqual(people.b.children, ['c', 'd']);
+  assert.deepEqual(people.a.children, ['c', 'd']);
+  assert.deepEqual(people.a.partners, ['b']);
+  assert.deepEqual(people.b.partners, ['a']);
+});
+
+test('Альбом оставляет первый порядок снимков и последнюю подпись для каждого файла', () => {
+  const {people} = merge({children: [{...a, avatar: 'avatar.jpg', photos: [
+    {file: 'one.jpg', caption: 'Старая подпись'}, 'two.jpg', {file: 'one.jpg', caption: 'Новая подпись'},
+  ]}]});
+  assert.deepEqual(album(people.a), [{file: 'one.jpg', caption: 'Новая подпись'}, {file: 'two.jpg'}]);
+});
 
 test('Порядок файлов не влияет на ссылки. Отчество, фото и обе даты необязательны', () => {
   const f1 = {mother: a, children: ['c'], rootId: 'c'};
@@ -25,57 +45,22 @@ test('Порядок файлов не влияет на ссылки. Отче�
   assert.deepEqual(tree, merge(f2, f1));
 });
 
-test('Подсказка на дереве показывает количество наград только для награждённых', () => {
-  const person = {...b, birthYear: 1925};
-  assert.equal(treeLabel(a), 'Ира');
-  assert.equal(treeLabel(person), 'Борис 1925');
-  assert.equal(treeLabel({...person, awardCount: 1}), 'Борис 1925 · 1 награда');
-  assert.equal(treeLabel({...person, awardCount: 4}), 'Борис 1925 · 4 награды');
-  assert.equal(treeLabel({...person, awardCount: 11}), 'Борис 1925 · 11 наград');
-});
-
 test('Полные даты дают годы для дерева и поиска, можно указать только одну из них', () => {
   const tree = merge({children: [
-    {...a, birthDate: '29.02.2000', deathDate: '12.03.2020'},
+    {...a, birthDate: '29.02.2000', deathDate: '12.3.2020'},
     {...b, birthYear: 1925, deathDate: '15.07.2005'},
     {...c, birthDate: '01.01.1980'},
     {id: 'd', firstName: 'Иван', deathDate: '17.05.1903'},
   ]});
+  assert.equal(tree.people.a.deathDate, '12.03.2020');
   assert.equal(years(tree.people.a), '2000 – 2020');
   assert.equal(years(tree.people.b), '1925 – 2005');
   assert.equal(years(tree.people.c), '1980');
   assert.equal(tree.people.d.birthYear, undefined);
   assert.equal(tree.people.d.deathYear, 1903);
-  const lib = library(tree);
+  const lib = new Library(tree);
   assert.equal(lib.search('2000').items[0].id, 'a');
   assert.equal(lib.search('15.07.2005').items[0].id, 'b');
-});
-
-test('Возраст в карточке считается на день смерти или на текущую местную дату', () => {
-  const person = {...a, birthDate: '12.11.2000'};
-  const deceased = merge({children: [{...person, deathDate: '5.12.2020'}]}).people.a;
-  assert.equal(lifeDates(deceased), '12.11.2000 – 05.12.2020 (20 лет)');
-  assert.equal(lifeDates({...person, deathDate: '11.11.2020'}), '12.11.2000 – 11.11.2020 (19 лет)');
-  assert.equal(lifeDates({...person, deathDate: '12.11.2000'}), '12.11.2000 – 12.11.2000 (меньше года)');
-  assert.equal(lifeDates(person, new Date(2022, 10, 11)), '12.11.2000 (21 год)');
-  assert.equal(lifeDates(person, new Date(2022, 10, 12)), '12.11.2000 (22 года)');
-  assert.equal(lifeDates(person, new Date(2012, 0, 1)), '12.11.2000 (11 лет)');
-});
-
-test('При неполных датах карточка показывает известные годы и пропускает неизвестный возраст', () => {
-  assert.equal(lifeDates({...a, birthYear: 1917, deathYear: 2004}), '1917 – 2004 (87 лет)');
-  assert.equal(lifeDates({...a, birthYear: 1996}, new Date(2026, 8, 1)), '1996 (30 лет)');
-  assert.equal(lifeDates({...a, birthDate: '22.08.1940', deathYear: 2011}), '22.08.1940 – 2011 (71 год)');
-  assert.equal(lifeDates({...a, deathYear: 2004}), '? – 2004');
-  assert.equal(lifeDates(a), '');
-});
-
-test('Без даты смерти не показываем расчётный возраст от 100 лет, но сохраняем известный возраст на момент смерти', () => {
-  const today = new Date(2026, 8, 7);
-  assert.equal(lifeDates({...a, birthYear: 1794}, today), '1794');
-  assert.equal(lifeDates({...a, birthDate: '07.09.1926'}, today), '07.09.1926');
-  assert.equal(lifeDates({...a, birthDate: '08.09.1926'}, today), '08.09.1926 (99 лет)');
-  assert.equal(lifeDates({...a, birthYear: 1900, deathYear: 2003}, today), '1900 – 2003 (103 года)');
 });
 
 test('Невозможные даты, несовпадение годов и смерть раньше рождения отклоняются', () => {
@@ -138,9 +123,9 @@ test('Цвет Орловых доходит до дочери, взявшей �
   for (const [i, family] of families.entries()) {
     await writeFile(join(dir, i + '.json'), JSON.stringify(family));
   }
-  await buildArchive({dir, demo: true}, join(dir, 'archive'));
+  await buildArchive({dir}, join(dir, 'archive'));
   const tree = JSON.parse(await readFile(join(dir, 'archive/tree.json'), 'utf8'));
-  const lib = library(tree);
+  const lib = new Library(tree);
   const colors = (id: string, depth: number, small: boolean) => {
     const branch = lib.branch(id, depth);
     const scene = layout(branch, id, branch.depth, small);
@@ -166,17 +151,9 @@ test('Явная девичья фамилия важнее предположе
   assert.equal(colors.get('a'), colors.get('v'));
   assert.notEqual(colors.get('a'), colors.get('f'));
   assert.notEqual(colors.get('a'), colors.get('b'));
-  const lib = library(tree);
+  const lib = new Library(tree);
   assert.equal(lib.search('Ира Волкова').items[0].id, 'a');
   assert.equal(lib.search('Ира Белова').items[0].id, 'a');
-});
-
-test('Мужская и женская формы фамилии получают один цвет', () => {
-  assert.equal(surnameKey(' Семёнова '), surnameKey('СЕМЕНОВ'));
-  assert.equal(surnameKey('Чернышевская-Соколова'), surnameKey('Чернышевский-Соколов'));
-  assert.equal(surnameKey('Толстая'), surnameKey('Толстой'));
-  assert.equal(surnameKey('Фомина'), surnameKey('Фомин'));
-  assert.notEqual(surnameKey('Фомина'), surnameKey('Фоминова'));
 });
 
 test('Проверка на дубликаты в одном и разных файлах', () => {
@@ -246,7 +223,7 @@ test('Для 10 000 человек видны до 10 поколений и до
   });
   const tree = merge(...families);
   assert.equal(Object.keys(tree.people).length, 10000);
-  const lib = library(tree);
+  const lib = new Library(tree);
   const first = lib.branch('p1', 3);
   assert.equal(Object.keys(first.people).length, 7);
   assert.equal(first.maxDepth, 10);
@@ -265,5 +242,5 @@ test('В дереве по манифесту учитываются тольк�
   t.after(() => rm(dir, {recursive: true, force: true, maxRetries: 3}));
   await writeFile(join(dir, 'tree.json'), JSON.stringify({families: ['missing/family.json']}));
   await writeFile(join(dir, 'other.json'), JSON.stringify({children: [a]}));
-  await assert.rejects(readTree({dir, demo: false}), /missing/);
+  await assert.rejects(readTree({dir}), /missing/);
 });

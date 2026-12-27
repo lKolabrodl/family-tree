@@ -1,4 +1,11 @@
+/**
+ * Описывает форматы исходных данных. Скрипты проверяют записи через Zod,
+ * а редактор получает JSON Schema из тех же описаний через команду npm run schema.
+ *
+ * @module schema
+ */
 import {z} from 'zod';
+import {isoDate} from '../src/utils/date.ts';
 
 z.config(z.locales.ru());
 
@@ -6,19 +13,23 @@ const id = z
   .string()
   .regex(/^[a-z0-9][a-z0-9_-]{0,383}$/, 'Начни id с буквы a–z или цифры. Дальше можно использовать и знаки - или _.');
 const name = z.string().trim().min(1).max(120);
+
+/** Контакты для окна «О проекте». Имя Telegram хранится без начального символа @. */
 export const siteContact = z.strictObject({
   name,
   telegram: z.string().regex(/^[a-zA-Z0-9_]+$/, 'Укажи имя пользователя Telegram без @'),
   email: z.email(),
 });
 const year = z.int().min(1).max(9999);
-export const isoDate = (date: string) => date.split('.').reverse().join('-');
 const calendarDate = z.iso.date();
+// Выражение проверяет форму записи. Дополняем день и месяц нулями до проверки календаря,
+// чтобы одинаково принимать 9.5.1945 и 09.05.1945 и отклонять невозможные даты.
 const date = z
   .string()
   .regex(/^(0?[1-9]|[12]\d|3[01])\.(0?[1-9]|1[012])\.(?!0000)\d{4}$/, 'Укажи дату в формате ДД.ММ.ГГГГ')
   .overwrite(value => value.replace(/\b\d(?=\.)/g, '0$&'))
   .refine(value => calendarDate.safeParse(isoDate(value)).success, 'Проверь, существует ли такая дата');
+// В анкете храним имя без пути. Папку photos определяем по семье, где объявлен человек.
 const photo = z
   .string()
   .max(200)
@@ -30,6 +41,7 @@ const picture = z.union([
   photo,
   z.strictObject({ file: photo, caption: z.string().trim().min(1).max(500).optional()}),
 ]);
+/** Награда с необязательным значком, ссылкой и одной или несколькими страницами документа. */
 const award = z.strictObject({
   name: z.string().trim().min(1).describe('Название награды'),
   reason: z.string().trim().min(1).optional().describe('За что вручена награда. Текст подсказки.'),
@@ -40,7 +52,10 @@ const award = z.strictObject({
   documentLabel: z.string().trim().min(1).max(40).optional().describe('Подпись кнопки документа, например «Приказ» или «Книга памяти».'),
   link: z.url({protocol: /^https?$/}).optional().describe('Ссылка на наградной лист или запись в архиве (https или http).'),
 });
-export type AwardEntry = z.infer<typeof award>;
+/** Данные награды до преобразования имён файлов в адреса опубликованных изображений. */
+export type IAwardEntry = z.infer<typeof award>;
+
+/** Общие поля анкеты с явным ID. Для анкет в папках ID вычисляется после чтения файла. */
 const person = z.strictObject({
   id: id.describe('Уникальный id человека. В других семьях укажи только эту строку.'),
   firstName: name.describe('Имя'),
@@ -68,6 +83,11 @@ const person = z.strictObject({
     .describe('Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.'),
 });
 const member = z.union([id, person]);
+
+/**
+ * Семья с полными анкетами или ссылками по ID. В этот формат также переводятся семьи из манифеста.
+ * Существование ссылок и непротиворечивость родства проверяются при объединении всех семей.
+ */
 export const familySchema = z.strictObject({
   $schema: z.string().optional(),
   rootId: id.optional().describe('Кого показать при открытии. Укажи в одном файле на всё дерево.'),
@@ -75,17 +95,27 @@ export const familySchema = z.strictObject({
   mother: member.optional().describe('Мать. Укажи анкету или id.'),
   children: z.array(member).optional().describe('Дети. В одном списке можно сочетать анкеты и ссылки по id.'),
 });
-export type Family = z.infer<typeof familySchema>;
-export type Member = z.infer<typeof member>;
-export type Entry = z.infer<typeof person>;
+
+/** Семья после проверки структуры полей. */
+export type IFamily = z.infer<typeof familySchema>;
+/** Анкета участника семьи или ID анкеты, объявленной в другом месте. */
+export type IMember = z.infer<typeof member>;
+/** Исходная анкета с ID до добавления обратных связей. */
+export type IEntry = z.infer<typeof person>;
+
+/** Возвращает JSON Schema Draft 7 для семейных файлов с явными ID. */
 export const jsonSchema = () => z.toJSONSchema(familySchema, {target: 'draft-7'});
 
 const file = z.string().regex(/^[\p{L}\p{N}_ -]+\.json$/u);
+/** Анкета в папке семьи. Вместо ручного ID можно задать суффикс для различения тёзок. */
 export const directoryPerson = person.omit({id: true}).extend({
   $schema: z.string().optional(),
   suffix: id.max(48).optional().describe('Чтобы отличить тёзок, добавь суффикс, например "1950".'),
 });
+// ID не содержит точек, поэтому имя файла с расширением .json однозначно отличается от ссылки на человека.
 const link = z.union([id, file, directoryPerson]).describe('Имя файла анкеты, сама анкета или ID человека из другой семьи.');
+
+/** Содержимое family.json с ID семьи и тремя допустимыми способами указать каждого участника. */
 export const directoryFamily = z.strictObject({
   $schema: z.string().optional(),
   id: id.max(64).describe('Уникальный ID семьи, например belov.'),
@@ -93,6 +123,7 @@ export const directoryFamily = z.strictObject({
   mother: link.optional(),
   children: z.array(link).optional(),
 });
+/** Содержимое tree.json со списком семей, необязательным корнем и настройками фамилий. */
 export const manifest = z.strictObject({
   $schema: z.string().optional(),
   rootId: id.optional().describe('ID человека, с которого начинается дерево. По умолчанию первый ребёнок.'),
@@ -103,8 +134,13 @@ export const manifest = z.strictObject({
   })).optional().describe('Общие названия и варианты фамилий. Не меняют ФИО и ID.'),
   families: z.array(z.string().regex(/^[\p{L}\p{N}_ -]+\/family\.json$/u, 'Укажи путь вида belov/family.json')).min(1),
 });
-export type DirectoryPerson = z.infer<typeof directoryPerson>;
-export type DirectoryFamily = z.infer<typeof directoryFamily>;
+/** Проверенная анкета из папки семьи до генерации ID. */
+export type IDirectoryPerson = z.infer<typeof directoryPerson>;
+
+/**
+ * Готовит четыре схемы для редактора по именам файлов в каталоге schemas.
+ * Проверки, требующие чтения других анкет или файлов, выполняются только при загрузке архива.
+ */
 export const schemas = () => ({
   'family.schema.json': jsonSchema(),
   'tree.schema.json': z.toJSONSchema(manifest, {target: 'draft-7'}),

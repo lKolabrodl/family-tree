@@ -2,12 +2,12 @@ import {expect, jest, test} from '@jest/globals';
 import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Card} from './Card';
-import {library} from '../../library';
-import {fetchMock, respondWith} from '../../load.mock';
-import {anna, archive, ivan, profile, tree, vera} from '../testFixtures';
+import {Library} from '../../utils/library';
+import {fetchMock, respondWith} from '../../api/load.mock';
+import {anna, archive, ivan, profile, tree, vera} from '../../tests/fixtures';
 
 test('показывает мужа и жену в разделе родных и в подписи о родстве', () => {
-  const data = library({...tree, people: {
+  const data = new Library({...tree, people: {
     anna,
     ivan: {...ivan, gender: 'male', partners: ['vera']},
     vera: {...vera, gender: 'female', partners: ['ivan']},

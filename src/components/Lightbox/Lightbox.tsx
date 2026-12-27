@@ -1,12 +1,12 @@
 import React, {useRef, useEffect} from 'react';
 import {X} from 'lucide-react';
-import type {Profile} from '../../tree';
+import type {IProfile} from '../../utils/tree';
 import {Slide} from '../Slide/Slide';
 import {arrows} from '../Album/arrows';
 import './Lightbox.scss';
 
 interface ILightboxProps {
-  readonly profile: Profile;
+  readonly profile: IProfile;
   readonly index: number;
   readonly select: (index: number) => void;
   readonly close: () => void;

@@ -1,9 +1,7 @@
 import '@testing-library/jest-dom/jest-globals';
-import {TextEncoder} from 'node:util';
 
 // Браузерные API, которых нет в jsdom.
 Object.assign(globalThis, {
-  TextEncoder,
   ResizeObserver: class {
     observe() {}
     unobserve() {}

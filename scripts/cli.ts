@@ -1,3 +1,9 @@
+/**
+ * Команды для работы с исходным семейным архивом. При ошибке печатает сообщение в stderr
+ * и устанавливает код завершения 1, чтобы проверку можно было включить в сборку.
+ *
+ * @module cli
+ */
 import {mkdir, realpath, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {existsSync} from 'node:fs';
@@ -5,8 +11,17 @@ import {album, baseDir, defaultDir, mediaPath, pictures, readTree, source} from 
 import {schemas} from './schema.ts';
 import {readManifest} from './manifest.ts';
 
+/**
+ * Записывает JSON с отступами и завершающим переводом строки.
+ * Флаг wx защищает существующие анкеты от перезаписи. Для обновления схем явно передаётся w.
+ */
 const save = (path: string, value: unknown, flag = 'wx') => writeFile(path, JSON.stringify(value, null, 2) + '\n', {flag});
 
+/**
+ * Выполняет команду из первого аргумента скрипта.
+ * Команда schema обновляет схемы редактора, init создаёт исходные файлы первой семьи,
+ * ids выводит идентификаторы, check проверяет дерево и наличие материалов.
+ */
 async function run() {
   const cmd = process.argv[2];
   if (cmd === 'schema') {
@@ -43,7 +58,8 @@ async function run() {
   }
   const storage = source();
   if (cmd === 'ids' && existsSync(join(storage.dir, 'tree.json'))) {
-    // Listing IDs must also work before rootId and cross-family references are fixed.
+    // После переименования человека ссылки и rootId могут устареть. Для вывода новых ID
+    // достаточно прочитать определения анкет без проверки связей между семьями.
     const {definitions} = await readManifest(await realpath(storage.dir));
     for (const [id, file] of [...definitions].sort((a, b) => a[1].localeCompare(b[1]))) {
       console.log(file + '  ' + id);
@@ -57,8 +73,10 @@ async function run() {
     }
     return;
   }
+  // Собираем ошибки всех анкет, чтобы за один запуск показать весь список недостающих материалов.
   const missing: string[] = [];
   for (const p of Object.values(people)) {
+    // Один файл может одновременно быть портретом, снимком в альбоме и страницей документа.
     const files = new Set(album(p).map(item => item.file));
     const avatar = p.avatar ?? p.photo;
     if (avatar) files.add(avatar);
@@ -89,7 +107,7 @@ async function run() {
     }
   }
   if (missing.length) throw new Error(missing.join('\n'));
-  console.log(storage.demo ? 'Пример' : 'Семейные файлы', '· анкет', Object.keys(people).length, '· начало', rootId);
+  console.log('Семейные файлы · анкет', Object.keys(people).length, '· начало', rootId);
 }
 
 run().catch(e => {

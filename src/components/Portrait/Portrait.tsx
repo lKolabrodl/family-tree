@@ -1,12 +1,12 @@
 import React, {useState} from 'react';
-import {portraitSource} from '../../avatars';
-import {familyStyle} from '../../layout';
-import {surnameHue} from '../../surnames';
-import type {Person} from '../../tree';
+import {portraitSource} from '../../utils/avatars';
+import {familyStyle} from '../../utils/layout';
+import {surnameHue} from '../../utils/surnames';
+import type {IPerson} from '../../utils/tree';
 import './Portrait.scss';
 
 interface IPortraitProps {
-  readonly person: Person;
+  readonly person: IPerson;
   readonly lazy?: boolean;
   readonly radius?: number; // *Радиус портрета в SVG-обзоре большого дерева.*
 }

@@ -1,31 +1,31 @@
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import type {Branch, Person} from '../../tree';
-import {layout, type Point} from '../../layout';
+import type {IBranch, IPerson} from '../../utils/tree';
+import {layout, type IPoint} from '../../utils/layout';
 import {Chart} from '../Chart/Chart';
 import {Overview} from '../Overview/Overview';
 import {ZoomControls} from '../ZoomControls/ZoomControls';
 import './Viewport.scss';
 
 const home = {x: 0, y: 0, k: 1};
-type Camera = typeof home;
+type ICamera = typeof home;
 
 interface IViewportProps {
-  readonly tree: Branch;
+  readonly tree: IBranch;
   readonly id: string;
   readonly depth: number;
-  readonly open: (p: Person) => void;
+  readonly open: (p: IPerson) => void;
   readonly showReset: boolean; // *Открытая ветвь или фильтр отличаются от начального вида.*
   readonly reset: () => void;
 }
 
 export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showReset, reset}) => {
   const [size, resize] = useState<{w: number; h: number}>({w: window.innerWidth, h: window.innerHeight - 155});
-  const [view, set] = useState<Camera>(home);
+  const [view, set] = useState<ICamera>(home);
   const [dragging, drag] = useState<boolean>(false);
   const box = useRef<HTMLDivElement>(null);
-  const pointers = useRef(new Map<number, Point>());
+  const pointers = useRef(new Map<number, IPoint>());
   const moved = useRef(false);
-  const start = useRef<Point>({x: 0, y: 0});
+  const start = useRef<IPoint>({x: 0, y: 0});
   const small = size.w <= 680;
   const scene = useMemo(() => layout(tree, id, depth, small), [tree, id, depth, small]);
   const dense = scene.nodes.length >= 24;
@@ -46,7 +46,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
     return () => observer.disconnect();
   }, []);
 
-  const _limit = (v: Camera): Camera => {
+  const _limit = (v: ICamera): ICamera => {
     return {
       k: v.k,
       x: clamp(v.x, Math.max(0, (scene.width * v.k * fit - size.w) / 2 + 42)),
@@ -54,7 +54,7 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
     };
   };
 
-  const _zoom = (factor: number, point?: Point): void => {
+  const _zoom = (factor: number, point?: IPoint): void => {
     const rect = box.current!.getBoundingClientRect();
     const x = point ? point.x - rect.left - rect.width / 2 : 0;
     const y = point ? point.y - rect.top - rect.height / 2 : 0;
@@ -166,5 +166,5 @@ export const Viewport: React.FC<IViewportProps> = ({tree, id, depth, open, showR
 };
 
 const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
-const midpoint = (a: Point, b: Point) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const midpoint = (a: IPoint, b: IPoint) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
+const distance = (a: IPoint, b: IPoint) => Math.hypot(a.x - b.x, a.y - b.y);

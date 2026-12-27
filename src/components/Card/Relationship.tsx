@@ -1,15 +1,15 @@
 import React, {useMemo, useState} from 'react';
 import {ChevronDown, GitFork, UserRoundCheck} from 'lucide-react';
-import type {Library} from '../../library';
-import {stepLabel} from '../../kinship';
-import {fullName, shortName, type Person} from '../../tree';
+import type {ILibrary} from '../../utils/library';
+import {stepLabel} from '../../utils/kinship';
+import {fullName, shortName, type IPerson} from '../../utils/tree';
 import {Portrait} from '../Portrait/Portrait';
 import './Relationship.scss';
 
 interface IRelationshipProps {
-  readonly p: Person;
-  readonly me?: Person;
-  readonly archive: Library;
+  readonly p: IPerson;
+  readonly me?: IPerson;
+  readonly archive: ILibrary;
   readonly markSelf: () => void;
   readonly findSelf: () => void;
 }
