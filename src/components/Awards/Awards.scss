@@ -46,7 +46,6 @@
 }
 .compact-profile .award-badges {
   grid-column: 1 / -1;
-  width: calc(100% + 34px);
   justify-content: flex-start;
   margin-top: 5px;
   @media (max-width: 400px) {

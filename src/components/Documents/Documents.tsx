@@ -20,7 +20,7 @@ export const Documents: React.FC<IDocumentsProps> = ({pages}) => {
       {pages.length >= 10 && (
         <label className="field">
           <Search size={18} aria-hidden="true" />
-          <input type="search" aria-label="Поиск по документам" placeholder="Название, подпись или год" value={query} onChange={e => setQuery(e.target.value)} />
+          <input type="search" aria-label="Поиск по документам" placeholder="Подпись, файл или год" value={query} onChange={e => setQuery(e.target.value)} />
         </label>
       )}
       {!results.length && <p className="not-found" role="status">Документы не найдены.</p>}
