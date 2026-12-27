@@ -51,6 +51,25 @@ test('загружает разделы и открывает фото из ис
   expect(screen.getByRole('list', {name: 'Награды'})).toHaveTextContent('Диплом');
 });
 
+test('открывает документы из истории и списка без пустой вкладки фото', async () => {
+  const user = userEvent.setup();
+  respondWith({photos: [], documents: profile.photos, story: '![Выписка](at%20home.jpg)'});
+  render(<Card p={{...anna, detail: '/anna.json'}} archive={archive} choose={jest.fn()} follow={jest.fn()} identify={jest.fn()} />);
+  const tab = await screen.findByRole('button', {name: 'Документы'});
+  expect(tab).toHaveTextContent('Документы3');
+  expect(screen.queryByRole('button', {name: 'Фото'})).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'История'}));
+  await user.click(await screen.findByRole('button', {name: 'Открыть документ Выписка'}));
+  expect(screen.getByRole('dialog', {name: 'Документы'})).toHaveTextContent('2 / 3');
+  expect(screen.getByRole('img', {name: 'Дома'})).toHaveAttribute('src', '/home.jpg');
+  await user.click(screen.getByRole('button', {name: 'Закрыть документ'}));
+  await user.click(tab);
+  await user.click(screen.getByRole('button', {name: 'lake.jpg'}));
+  expect(screen.getByRole('dialog')).toHaveTextContent('3 / 3');
+  await user.click(screen.getByRole('button', {name: 'Следующая страница'}));
+  expect(screen.getByRole('img', {name: 'В парке'})).toHaveAttribute('src', '/park.jpg');
+});
+
 test('при ошибке загрузки оставляет доступными родственников', async () => {
   fetchMock.mockRejectedValueOnce(new Error('Нет данных'));
   render(<Card p={{...anna, detail: '/anna.json'}} archive={archive} choose={jest.fn()} follow={jest.fn()} identify={jest.fn()} />);

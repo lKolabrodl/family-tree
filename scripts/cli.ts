@@ -7,7 +7,7 @@
 import {mkdir, realpath, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {existsSync} from 'node:fs';
-import {album, baseDir, defaultDir, mediaPath, pictures, readTree, source} from './data.ts';
+import {baseDir, defaultDir, documentPath, mediaLists, mediaPath, readTree, source} from './data.ts';
 import {schemas} from './schema.ts';
 import {readManifest} from './manifest.ts';
 
@@ -37,6 +37,7 @@ async function run() {
     await mkdir(defaultDir);
     await mkdir(home);
     await mkdir(join(home, 'photos'));
+    await mkdir(join(home, 'documents'));
     await mkdir(join(home, 'stories'));
     await save(join(defaultDir, 'tree.json'), {$schema: '../schemas/tree.schema.json', families: ['home/family.json']});
     await save(join(home, 'family.json'), {
@@ -76,14 +77,18 @@ async function run() {
   // Собираем ошибки всех анкет, чтобы за один запуск показать весь список недостающих материалов.
   const missing: string[] = [];
   for (const p of Object.values(people)) {
-    // Один файл может одновременно быть портретом, снимком в альбоме и страницей документа.
-    const files = new Set(album(p).map(item => item.file));
+    const {photos, documents} = mediaLists(p);
+    const files = new Set(photos.map(item => item.file));
     const avatar = p.avatar ?? p.photo;
     if (avatar) files.add(avatar);
-    for (const {icon, image, document} of p.awards ?? []) {
-      for (const page of pictures(document)) {
-        files.add(page.file);
+    for (const {file} of documents) {
+      try {
+        await documentPath(storage.dir, file, p.folder);
+      } catch {
+        missing.push(p.id + ': проверь файл ' + join(p.folder ?? '', 'documents', file));
       }
+    }
+    for (const {icon, image} of p.awards ?? []) {
       for (const [folder, file] of [['awards', icon], ['awards/image', image]] as const) {
         if (!file) continue;
         try {

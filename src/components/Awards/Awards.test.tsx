@@ -63,7 +63,7 @@ test('в карточке и списке загружает отдельное 
 
 test('масштабирует документ и позволяет перелистнуть страницу с ошибкой', async () => {
   render(<AwardList awards={[award]} />);
-  await userEvent.click(screen.getByRole('button', {name: 'Фото — Грамота — Медаль'}));
+  await userEvent.click(screen.getByRole('button', {name: 'Грамота — Медаль'}));
   const dialog = screen.getByRole('dialog', {name: 'Грамота — Медаль'});
   await userEvent.click(screen.getByRole('button', {name: 'Увеличить'}));
   const image = screen.getByRole('img', {name: 'В парке'});

@@ -29,7 +29,7 @@ const date = z
   .regex(/^(0?[1-9]|[12]\d|3[01])\.(0?[1-9]|1[012])\.(?!0000)\d{4}$/, 'Укажи дату в формате ДД.ММ.ГГГГ')
   .overwrite(value => value.replace(/\b\d(?=\.)/g, '0$&'))
   .refine(value => calendarDate.safeParse(isoDate(value)).success, 'Проверь, существует ли такая дата');
-// В анкете храним имя без пути. Папку photos определяем по семье, где объявлен человек.
+// В анкете храним имя без пути. Папку определяем по типу материала и семье владельца.
 export const photo = z
   .string()
   .max(200)
@@ -49,7 +49,7 @@ const award = z.strictObject({
   icon: z.string().max(200).regex(/^[\p{L}\p{N}_ -]+\.[sS][vV][gG]$/u).optional().describe('Имя SVG-файла в общей папке awards'),
   image: photo.optional().describe('Крупное изображение из awards/image. Если имя совпадает с именем значка до расширения, файл подбирается автоматически.'),
   document: z.union([picture, z.array(picture).min(1)]).optional()
-    .describe('Снимок наградного листа из photos этой семьи. Имя файла, объект с file и caption или массив страниц.'),
+    .describe('Наградной лист из documents этой семьи. Имя файла, объект с file и caption или массив страниц.'),
   documentLabel: z.string().trim().min(1).max(40).optional().describe('Подпись кнопки документа, например «Приказ» или «Книга памяти».'),
   link: z.url({protocol: /^https?$/}).optional().describe('Ссылка на наградной лист или запись в архиве (https или http).'),
 });
@@ -81,7 +81,11 @@ const person = z.strictObject({
   photos: z
     .array(picture)
     .optional()
-    .describe('Отдельный альбом. Укажи имена файлов из photos или объекты с file и caption.'),
+    .describe('Фотографии из папки photos. Укажи имена файлов или объекты с file и caption.'),
+  documents: z
+    .array(picture)
+    .optional()
+    .describe('Сканы из папки documents. Укажи имена файлов или объекты с file и caption. Страницы из наград добавляются автоматически.'),
 });
 const member = z.union([id, person]);
 

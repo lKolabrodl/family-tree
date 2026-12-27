@@ -1,6 +1,6 @@
 import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
-import {album, mediaPath, readTree, type source} from './data.ts';
+import {documentPath, mediaLists, mediaPath, readTree, type source} from './data.ts';
 import {digest, imageBuilder} from './images.ts';
 import {awardImages, prepareAwards, storyAwards} from './awards.ts';
 import type {IAward, IPerson, IPicture, ITree} from '../src/utils/tree.ts';
@@ -95,6 +95,8 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         if (p.partners.length) person.partners = p.partners;
         const avatar = p.avatar ?? p.photo;
         const photos: IPicture[] = [];
+        const documents = new Map<string, IPicture>();
+        const lists = mediaLists(p);
         let story = p.description;
         let awards: IAward[] | undefined;
         try {
@@ -103,11 +105,15 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
             const markdown = (await readFile(path, 'utf8')).replace(/^\uFEFF/, '');
             story = [story, markdown].filter(Boolean).join('\n\n');
           }
+          for (const page of lists.documents) {
+            const path = await documentPath(storage.dir, page.file, p.folder);
+            documents.set(page.file, {...page, ...await image(path, 'document')});
+          }
           // Явный пустой массив отключает автоматический поиск наград в тексте истории.
           const entries = p.awards ?? storyAwards(story ?? '');
-          if (entries.length) awards = await prepareAwards(storage.dir, p.folder, entries, image, illustrations);
+          if (entries.length) awards = await prepareAwards(storage.dir, documents, entries, image, illustrations);
           if (awards?.length) person.awardCount = awards.length;
-          for (const item of album(p)) {
+          for (const item of lists.photos) {
             const path = await mediaPath(storage.dir, 'photos', item.file, p.folder);
             const urls = await image(path, 'large');
             if (item.file === avatar) person.avatar = urls.thumbnail;
@@ -121,9 +127,9 @@ export async function prepare(storage: ReturnType<typeof source>, output: string
         } catch (e) {
           throw new Error(id + ': ' + (e as Error).message);
         }
-        if (story || photos.length || awards) {
+        if (story || photos.length || documents.size || awards) {
           // Адрес карточки меняется вместе с её содержимым, поэтому браузер может кешировать прежние файлы.
-          const json = JSON.stringify({story, photos, awards});
+          const json = JSON.stringify({story, photos, documents: documents.size ? [...documents.values()] : undefined, awards});
           const file = digest(json) + '.json';
           await writeFile(join(output, 'profiles', file), json);
           person.detail = '/archive/profiles/' + file;

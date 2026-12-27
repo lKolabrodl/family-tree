@@ -4,7 +4,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {buildArchive} from './prepare.ts';
-import {album, baseDir, mergeFamilies, readTree} from './data.ts';
+import {baseDir, mediaLists, mergeFamilies, readTree} from './data.ts';
 import {jsonSchema} from './schema.ts';
 import {layout} from '../src/utils/layout.ts';
 import {Library} from '../src/utils/library.ts';
@@ -33,7 +33,7 @@ test('Альбом оставляет первый порядок снимков
   const {people} = merge({children: [{...a, avatar: 'avatar.jpg', photos: [
     {file: 'one.jpg', caption: 'Старая подпись'}, 'two.jpg', {file: 'one.jpg', caption: 'Новая подпись'},
   ]}]});
-  assert.deepEqual(album(people.a), [{file: 'one.jpg', caption: 'Новая подпись'}, {file: 'two.jpg'}]);
+  assert.deepEqual(mediaLists(people.a).photos, [{file: 'one.jpg', caption: 'Новая подпись'}, {file: 'two.jpg'}]);
 });
 
 test('Порядок файлов не влияет на ссылки. Отчество, фото и обе даты необязательны', () => {
@@ -202,11 +202,12 @@ test('Файлы историй и дополнительных фотограф
   }
   for (const photo of ['../photo.jpg', {file: '../x.jpg'}, 'a.svg', {file: 'a.png', caption: ''}]) {
     assert.throws(() => merge({mother: {...a, photos: [photo]}}));
+    assert.throws(() => merge({mother: {...a, documents: [photo]}}));
   }
   const p = merge({mother: {...a, photos: ['первое.jpg', 'семья.webp']}}).people.a;
   assert.equal(p.avatar, undefined);
   assert.deepEqual(
-    album(p).map(item => item.file),
+    mediaLists(p).photos.map(item => item.file),
     ['первое.jpg', 'семья.webp'],
   );
 });

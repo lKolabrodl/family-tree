@@ -6,10 +6,12 @@ import './Story.scss';
 interface IStoryProps {
   readonly profile: IProfile;
   readonly enlarge: (index: number) => void;
+  readonly openDocument: (index: number) => void; // *Открывает скан из истории на нужной странице.*
 }
 
-export const Story: React.FC<IStoryProps> = ({profile, enlarge}) => {
-  const photos = new Map(profile.photos.map((item, i) => [item.file, i]));
+export const Story: React.FC<IStoryProps> = ({profile, enlarge, openDocument}) => {
+  const files = new Map(profile.photos.map((item, i) => [item.file, {item, label: 'Увеличить фото', open: () => enlarge(i)}]));
+  profile.documents?.forEach((item, i) => files.set(item.file, {item, label: 'Открыть документ', open: () => openDocument(i)}));
 
   return (
     <article className="story">
@@ -23,11 +25,11 @@ export const Story: React.FC<IStoryProps> = ({profile, enlarge}) => {
             } catch {
               return null;
             }
-            const index = photos.get(file);
-            if (index === undefined) return alt ? <em>{alt}</em> : null;
-            const item = profile.photos[index];
+            const entry = files.get(file);
+            if (!entry) return alt ? <em>{alt}</em> : null;
+            const {item, label, open} = entry;
             return (
-              <button className="story-photo" aria-label={'Увеличить фото ' + (alt || item.caption || '')} onClick={() => enlarge(index)}>
+              <button className="story-photo" aria-label={label + ' ' + (alt || item.caption || '')} onClick={open} aria-haspopup="dialog">
                 <img loading="lazy" src={item.url} alt={alt || item.caption || ''} />
               </button>
             );

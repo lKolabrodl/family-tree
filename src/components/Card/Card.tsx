@@ -10,6 +10,7 @@ import {Relationship} from './Relationship';
 import {ShareCard} from './ShareCard';
 import {Portrait} from '../Portrait/Portrait';
 import {Album} from '../Album/Album';
+import {Documents, DocumentViewer} from '../Documents/Documents';
 import {AwardBadges, AwardList} from '../Awards/Awards';
 import {Lightbox} from '../Lightbox/Lightbox';
 import './Card.scss';
@@ -27,10 +28,13 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   const [findingMe, setFindingMe] = useState<boolean>(false);
   const [index, select] = useState<number>(0);
   const [expanded, expand] = useState<boolean>(false);
+  const [documentIndex, setDocumentIndex] = useState<number | null>(null);
   const [extra, setExtra] = useState<IDetail>();
   const [error, fail] = useState<string>('');
   const [tab, view] = useState<string>('Родные');
   const detail = {...archive.profile(p.id), ...extra};
+  const documents = detail.documents ?? [];
+  const compact = tab === 'Фото' || tab === 'Документы';
   const awards = detail.awards ?? [];
   const dates = lifeDates(p);
 
@@ -70,6 +74,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
   const tabs = ['Родные'];
   if (detail.story) tabs.push('История');
   if (detail.photos.length) tabs.push('Фото');
+  if (documents.length) tabs.push('Документы');
   if (awards.length) tabs.push('Награды');
   const groups: [string, IPerson[]][] = [
     ['Родители', detail.parents],
@@ -80,10 +85,10 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
 
   return (
     <>
-      <div className={tab === 'Фото' ? 'profile compact-profile' : 'profile'}>
+      <div className={compact ? 'profile compact-profile' : 'profile'}>
         <Portrait person={p} />
         <h2 id="modal-title">{fullName(p)}</h2>
-        {tab !== 'Фото' && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
+        {!compact && p.maidenName && <p>Девичья фамилия — {p.maidenName}</p>}
         {dates && <p className="profile-dates">{dates}</p>}
         {awards.length > 0 && <AwardBadges awards={awards} />}
       </div>
@@ -91,7 +96,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
         <button className="primary" onClick={() => choose(p.id)}><TreeDeciduous size={19} />Показать дерево</button>
         <ShareCard p={p} />
       </div>
-      {tab !== 'Фото' && (
+      {!compact && (
         <Relationship key={me?.id} p={p} me={me} archive={archive} markSelf={() => _identify(p.id)} findSelf={() => setFindingMe(true)} />
       )}
       {error && (
@@ -106,6 +111,7 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
             <button key={name} aria-label={name} onClick={() => view(name)} aria-pressed={tab === name}>
               {name}
               {name === 'Фото' && <small>{detail.photos.length}</small>}
+              {name === 'Документы' && <small>{documents.length}</small>}
               {name === 'Награды' && <small>{awards.length}</small>}
             </button>
           ))}
@@ -128,11 +134,15 @@ export const Card: React.FC<ICardProps> = ({p, archive, choose, follow, me, iden
         </>
       )}
       {tab === 'История' && (
-        <Suspense fallback={<p role="status">Загружаем историю…</p>}><Story profile={detail} enlarge={_enlarge} /></Suspense>
+        <Suspense fallback={<p role="status">Загружаем историю…</p>}>
+          <Story profile={detail} enlarge={_enlarge} openDocument={setDocumentIndex} />
+        </Suspense>
       )}
       {tab === 'Фото' && <Album profile={detail} index={index} select={select} enlarge={_enlarge} />}
+      {tab === 'Документы' && <Documents pages={documents} />}
       {tab === 'Награды' && <AwardList awards={awards} />}
       {expanded && <Lightbox profile={detail} index={index} select={select} close={() => expand(false)} />}
+      {documentIndex !== null && <DocumentViewer pages={documents} initialIndex={documentIndex} close={() => setDocumentIndex(null)} />}
     </>
   );
 };

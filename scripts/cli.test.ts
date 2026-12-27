@@ -36,12 +36,13 @@ test('check перечисляет все недостающие материа�
   const {save, run} = await fixture(t);
   await save('family.json', {children: [{
     id: 'a', firstName: 'Анна', avatar: 'portrait.jpg', photos: ['portrait.jpg'], descriptionFile: 'story.md',
+    documents: ['book.png', 'scan.png'],
     awards: [{name: 'Медаль', icon: 'icon.svg', image: 'medal.jpg', document: 'scan.png'}],
   }]});
   await assert.rejects(run('check'), error => {
     assert.ok(error instanceof Error && 'stderr' in error);
     const stderr = String(error.stderr);
-    for (const file of ['portrait.jpg', 'story.md', 'icon.svg', 'medal.jpg', 'scan.png']) {
+    for (const file of ['portrait.jpg', 'story.md', 'icon.svg', 'medal.jpg', 'scan.png', 'book.png']) {
       assert.equal(stderr.split(file).length - 1, 1, stderr);
     }
     return true;

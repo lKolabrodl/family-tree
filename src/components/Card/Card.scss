@@ -125,13 +125,15 @@ h3 {
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   background: #eeeee5;
   border-radius: 12px;
   padding: 4px;
   margin: 21px 0 16px;
 }
 .tabs button {
-  flex: 1;
+  flex: 1 0 auto;
+  padding: 0 4px;
   min-height: 36px;
   border-radius: 9px;
   font-size: 14px;
@@ -147,13 +149,14 @@ h3 {
   font-size: 12px;
   color: var(--dim);
 }
-.tabs:has(button:nth-child(4)) button {
-  flex: 1 0 auto;
-  padding: 0 4px;
+@media (max-width: 767px) {
+  .tabs:has(button:nth-child(5)) button {
+    flex-basis: 30%;
+    &:nth-child(n + 4) { flex-basis: 45%; }
+  }
 }
-@media (max-width: 380px) {
-  .tabs:has(button:nth-child(4)) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+@media (max-width: 435px) {
+  .tabs:has(button:nth-child(4):last-child) button {
+    flex-basis: 50%;
   }
 }

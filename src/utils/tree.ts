@@ -77,7 +77,7 @@ export type IAward = {
 };
 
 /** Дополнительные данные, которые карточка запрашивает по адресу из IPerson.detail. */
-export type IDetail = {story?: string; photos: IPicture[]; awards?: IAward[]};
+export type IDetail = {story?: string; photos: IPicture[]; documents?: IPicture[]; awards?: IAward[]};
 
 /** Данные карточки с полными анкетами ближайших родственников вместо их ID. */
 export type IProfile = IDetail & {

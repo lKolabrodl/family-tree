@@ -180,7 +180,30 @@ test('Для награды берётся одноимённый снимок, 
   assert.deepEqual(detail.photos, []);
 });
 
-test('Снимок наградного листа берётся из photos семьи и открывается отдельно от альбома', async t => {
+test('Карточка с одними документами сохраняет качество скана и порядок страниц без повторов', async t => {
+  const {dir, build, get, tree} = await fixture(t);
+  const file = 'Метрика 1910.png';
+  await writeFile(join(dir, 'home.json'), JSON.stringify({children: [{
+    id: 'a', firstName: 'Анна', documents: [file, 'оборот.jpg', {file, caption: 'Запись о рождении'}],
+  }]}));
+  await mkdir(join(dir, 'documents'));
+  await sharp({create: {width: 350, height: 3000, channels: 3, background: '#fff'}}).png().toFile(join(dir, 'documents', file));
+  await assert.rejects(build(), /оборот.jpg/);
+  await sharp({create: {width: 500, height: 700, channels: 3, background: '#faf'}}).jpeg().toFile(join(dir, 'documents', 'оборот.jpg'));
+  await build();
+  const person = (await tree()).people.a;
+  assert.equal(person.documents, undefined);
+  const detail = JSON.parse((await get(person.detail)).toString());
+  assert.deepEqual(detail.photos, []);
+  assert.equal(detail.documents.length, 2);
+  const [front, back] = detail.documents;
+  assert.equal(front.caption, 'Запись о рождении');
+  assert.equal(back.file, 'оборот.jpg');
+  assert.equal((await sharp(await get(front.url)).metadata()).height, 3000);
+  assert.equal((await sharp(await get(front.thumbnail)).metadata()).height, 288);
+});
+
+test('Старые наградные листы из photos дополняют документы без повторов и сохраняют подписи наград', async t => {
   const {dir, build, get, tree} = await fixture(t);
   const home = join(dir, 'home');
   await mkdir(join(home, 'photos'), {recursive: true});
@@ -193,7 +216,8 @@ test('Снимок наградного листа берётся из photos с
     {name: 'Снимок', document: file},
     {name: 'Ссылка', link},
   ];
-  await writeFile(join(home, 'ivan.json'), JSON.stringify({firstName: 'Иван', awards}));
+  const documents = [{file, caption: 'Приказ'}];
+  await writeFile(join(home, 'ivan.json'), JSON.stringify({firstName: 'Иван', photos: [file, 'оборот.jpg'], documents, awards}));
   await assert.rejects(build(), /home-ivan/);
   await sharp({create: {width: 350, height: 2500, channels: 3, background: '#fff'}}).png().toFile(join(home, 'photos', file));
   await sharp({create: {width: 350, height: 710, channels: 3, background: '#faf'}}).jpeg().toFile(join(home, 'photos', 'оборот.jpg'));
@@ -214,6 +238,7 @@ test('Снимок наградного листа берётся из photos с
   assert.equal(scan.width, 350);
   assert.deepEqual(third, awards[2]);
   assert.deepEqual(detail.photos, []);
+  assert.deepEqual(detail.documents, [{...first.documents[0], caption: 'Приказ'}, first.documents[1]]);
   assert.equal(person.awards, undefined);
 });
 

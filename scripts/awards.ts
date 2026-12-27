@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {baseDir, mediaPath, pictures} from './data.ts';
 import {photo, type IAwardEntry} from './schema.ts';
 import type {imageBuilder} from './images.ts';
-import type {IAward} from '../src/utils/tree.ts';
+import type {IAward, IPicture} from '../src/utils/tree.ts';
 
 // Общее назначение награды не подменяет личную запись из наградного листа.
 const wartime = 'Вручали за храбрость, стойкость и мужество в годы войны';
@@ -99,7 +99,7 @@ export function storyAwards(story: string): IAwardEntry[] {
  * Указанный в анкете значок имеет приоритет над встроенным каталогом.
  *
  * @param dir Корень архива с общей папкой awards.
- * @param folder Папка семьи, где находятся фотографии и сканы владельца награды.
+ * @param documents Уже подготовленные сканы карточки по имени файла.
  * @param awards Записи из анкеты или списка в истории.
  * @param image Обработчик изображений текущей сборки.
  * @param images Файлы для крупного просмотра по имени значка без расширения.
@@ -107,7 +107,7 @@ export function storyAwards(story: string): IAwardEntry[] {
  * @throws Если файл не найден, повреждён или пользовательский значок имеет другой формат.
  */
 export async function prepareAwards(
-  dir: string, folder: string | undefined, awards: IAwardEntry[], image: ReturnType<typeof imageBuilder>,
+  dir: string, documents: ReadonlyMap<string, IPicture>, awards: IAwardEntry[], image: ReturnType<typeof imageBuilder>,
   images?: Awaited<ReturnType<typeof awardImages>>,
 ): Promise<IAward[]> {
   const {builtin, custom} = images ?? await awardImages(dir);
@@ -134,11 +134,11 @@ export async function prepareAwards(
       award.image = '/assets/awards/image/' + sample;
     }
     if (document) {
-      award.documents = [];
-      for (const page of pictures(document)) {
-        const path = await mediaPath(dir, 'photos', page.file, folder);
-        award.documents.push({...page, ...await image(path, 'document')});
-      }
+      // Один скан может подтверждать несколько наград, у каждой своя подпись.
+      award.documents = pictures(document).map(page => {
+        const {url, thumbnail} = documents.get(page.file)!;
+        return {...page, url, thumbnail};
+      });
     }
     result.push(award);
   }

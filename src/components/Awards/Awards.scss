@@ -49,6 +49,9 @@
   width: calc(100% + 34px);
   justify-content: flex-start;
   margin-top: 5px;
+  @media (max-width: 400px) {
+    > button { width: 40px; }
+  }
 }
 .award-list {
   list-style: none;
@@ -110,6 +113,7 @@
     min-height: 44px;
     padding: 0 14px;
     gap: 7px;
+    overflow-wrap: anywhere;
     border: 1px solid var(--line);
     border-radius: 9px;
     background: var(--paper);
@@ -124,55 +128,6 @@
     min-height: 44px;
     color: inherit;
     text-underline-offset: 3px;
-  }
-}
-.award-zoom {
-  position: absolute;
-  top: 0;
-  left: 6px;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 11px;
-  color: var(--ink);
-  background: #f1f2eb;
-}
-.award-pages {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-radius: 11px;
-  color: var(--ink);
-  background: #f1f2eb;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-@media (max-width: 480px) {
-  .award-pages + .award-zoom {
-    width: 44px;
-    padding: 0;
-
-    span { display: none; }
-  }
-}
-.award-scan {
-  overflow: auto;
-  overscroll-behavior: contain;
-  max-height: calc(95dvh - 130px);
-
-  img {
-    display: block;
-    margin: auto;
-    max-width: 100%;
-    max-height: calc(95dvh - 130px);
-  }
-  img.zoomed {
-    max-width: clamp(900px, 270%, 1900px);
-    max-height: none;
-    min-width: min(250%, 1000px);
   }
 }
 .award-sources {

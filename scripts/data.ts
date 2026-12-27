@@ -195,7 +195,7 @@ export async function readTree({dir}: ReturnType<typeof source>): Promise<IArchi
  * @returns Абсолютный путь к существующему файлу.
  * @throws Если файл отсутствует, находится вне ожидаемой папки или имеет другое имя.
  */
-export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awards' | 'awards/image', name: string, familyDir = '') {
+export async function mediaPath(dir: string, folder: 'photos' | 'documents' | 'stories' | 'awards' | 'awards/image', name: string, familyDir = '') {
   const root = join(await realpath(dir), familyDir, folder);
   // Сравниваем путь после раскрытия ссылок, чтобы подмена файла ссылкой не сменила источник.
   const real = await realpath(join(root, name));
@@ -205,21 +205,38 @@ export async function mediaPath(dir: string, folder: 'photos' | 'stories' | 'awa
   return real;
 }
 
+/** Старые архивы хранят наградные листы и другие сканы вместе с фотографиями. */
+export async function documentPath(dir: string, name: string, familyDir?: string) {
+  try {
+    return await mediaPath(dir, 'documents', name, familyDir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return mediaPath(dir, 'photos', name, familyDir);
+  }
+}
+
 /**
- * Собирает фотографии альбома без повторов по имени файла.
- * Первое вхождение задаёт позицию, последнее — данные снимка, включая подпись.
- * Портрет добавляется в альбом только при явном упоминании в photos.
+ * Первое упоминание файла задаёт порядок, последнее в том же списке — подпись.
+ * Страницы наград дополняют список документов и не дублируются в фотоальбоме.
  */
-export function album(p: IRecordPerson) {
-  const items = pictures(p.photos);
-  const unique = new Map(items.map(item => [item.file, item]));
-  return [...unique.values()];
+export function mediaLists(p: IRecordPerson) {
+  const photos = new Map(pictures(p.photos).map(item => [item.file, item]));
+  const documents = new Map(pictures(p.documents).map(item => [item.file, item]));
+  for (const award of p.awards ?? []) {
+    for (const page of pictures(award.document)) {
+      if (!documents.has(page.file)) documents.set(page.file, page);
+    }
+  }
+  for (const file of documents.keys()) {
+    photos.delete(file);
+  }
+  return {photos: [...photos.values()], documents: [...documents.values()]};
 }
 
 /**
  * Приводит запись о снимке, массив страниц или одиночное имя файла к одному формату.
  *
- * @param input Содержимое поля photos или document. Отсутствующее поле даёт пустой список.
+ * @param input Содержимое поля photos, documents или document. Отсутствующее поле даёт пустой список.
  * @returns Объекты с именем файла и необязательной подписью в исходном порядке.
  */
 export function pictures(input: IAwardEntry['document']) {
