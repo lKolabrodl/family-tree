@@ -64,7 +64,11 @@ export function clusterPlaces(points: IMapPlace[], project: (point: IMapPlace) =
       const a = cluster.places.length;
       const b = other.places.length;
       const gap = (a > 1 ? 50 : 22) + (b > 1 ? 50 : 22);
-      if (Math.abs(cluster.y - other.y) >= 44 || Math.abs(cluster.x - other.x) >= gap) continue;
+      const dx = cluster.x - other.x;
+      const dy = cluster.y - other.y;
+      if (Math.abs(dy) >= 44 || Math.abs(dx) >= gap) continue;
+      // Две круглые метки могут поместиться по диагонали даже при пересечении их рамок.
+      if (a === 1 && b === 1 && Math.hypot(dx, dy) >= gap) continue;
       cluster.x = (cluster.x * a + other.x * b) / (a + b);
       cluster.y = (cluster.y * a + other.y * b) / (a + b);
       cluster.places.unshift(...other.places);

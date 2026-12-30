@@ -40,6 +40,13 @@ test('Петербург и Пушкин разделяются при приб�
   assert.equal(project(0).length, 1);
 });
 
+test('Круглые метки по диагонали объединяются только при пересечении', () => {
+  const places = collectPlaces(cities, [anna, ivan]);
+  const groups = (offset: number) => clusterPlaces(places, p => p.id === 'spb' ? {x: 0, y: 0} : {x: offset, y: offset});
+  assert.equal(groups(32).length, 2);
+  assert.equal(groups(30).length, 1);
+});
+
 test('После объединения проверяем, помещается ли рядом с третьим городом более широкая общая метка', () => {
   const places = collectPlaces(cities, [anna, ivan, {id: 'olga', firstName: 'Ольга', birthPlace: 'moscow'}]);
   const positions = new Map([['spb', 0], ['pushkin', 65], ['moscow', 10]]);

@@ -75,3 +75,32 @@ test('Близкие города на карте раскрываются по 
   expect(screen.getByRole('searchbox', {name: 'Найти место'})).toHaveValue('');
   expect(map.getByRole('button', {name: group})).toBeInTheDocument();
 });
+
+test('Четыре близкие деревни раскрываются в отдельные метки, в том числе после ручного увеличения', async () => {
+  const user = userEvent.setup();
+  history.replaceState(null, '', '/?view=map');
+  const places = {
+    south: {name: 'Южная', lat: 60, lon: 30.03},
+    west: {name: 'Западная', lat: 60.008, lon: 30.017},
+    east: {name: 'Восточная', lat: 60.025, lon: 30.042},
+    north: {name: 'Северная', lat: 60.045, lon: 30.002},
+  };
+  const residences = Object.keys(places).map(city => ({city}));
+  respondWith({...tree, places, people: {...tree.people, anna: {...anna, residences}}});
+  respondWith({features: [], cities: []});
+  render(<App />);
+  const map = within(await screen.findByRole('region', {name: 'Карта семьи'}));
+  await user.click(await map.findByRole('button', {name: /Приблизить 4 места/}));
+  expect(screen.getByRole('heading', {name: '4 места рядом'})).toBeInTheDocument();
+  for (const {name} of Object.values(places)) {
+    expect(map.getByRole('button', {name: name + ', 1 человек'})).toBeInTheDocument();
+  }
+
+  await user.click(screen.getByRole('button', {name: 'Показать все места'}));
+  for (let i = 0; i < 3; i++) {
+    await user.click(screen.getByRole('button', {name: 'Увеличить'}));
+  }
+  await user.click(map.getByRole('button', {name: /Приблизить 2 места .*Южная/}));
+  await user.click(map.getByRole('button', {name: 'Южная, 1 человек'}));
+  expect(screen.getByRole('heading', {name: 'Южная'})).toBeInTheDocument();
+});

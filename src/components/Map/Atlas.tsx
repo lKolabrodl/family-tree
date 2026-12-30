@@ -30,7 +30,7 @@ export const Atlas: React.FC<IAtlasProps> = props => {
     const element = container.current!;
     const atlas = L.map(element, {
       zoomControl: false, attributionControl: false, zoomAnimation: false, preferCanvas: true,
-      minZoom: 1, maxZoom: 11, zoomSnap: 0.1, zoomDelta: 0.7,
+      minZoom: 1, maxZoom: 13, zoomSnap: 0.1, zoomDelta: 0.7,
       maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 0.85,
     });
     atlas.setView([60, 38], 5);
@@ -126,14 +126,20 @@ function projectedClusters(map: L.Map, points: IMapPlace[]) {
   return clusterPlaces(points, p => map.latLngToContainerPoint([p.lat, p.lon]));
 }
 
+function clusterZoom(map: L.Map, points: IMapPlace[], bounds: L.LatLngBounds): number {
+  // Оставляем видимыми ориентиры, только если все метки уже разделились.
+  const zoom = Math.max(8.5, map.getBoundsZoom(bounds) - 1.7);
+  const groups = clusterPlaces(points, p => map.project([p.lat, p.lon], zoom).round());
+  return groups.length === points.length ? zoom : map.getMaxZoom();
+}
+
 function fitPlaces(map: L.Map, points: IMapPlace[], close = false): void {
   if (!points.length) return;
   const {x, y} = map.getSize();
   const padX = Math.min(95, Math.max(54, Math.round(x * 0.15)));
-  const padY = Math.min(84, Math.round(y * 0.16));
+  const padY = Math.min(84, Math.round(y * (close ? 0.12 : 0.16)));
   const bounds = L.latLngBounds(points.map(p => [p.lat, p.lon]));
-  // На крупном плане оставляем видимыми ориентиры вокруг близких городов.
-  const maxZoom = close ? Math.min(11, Math.max(8.5, map.getBoundsZoom(bounds) - 1.7)) : 7.5;
+  const maxZoom = close ? clusterZoom(map, points, bounds) : 7.5;
   const fit = (right: number) => map.fitBounds(bounds, {
     animate: false, maxZoom, paddingTopLeft: [padX, padY], paddingBottomRight: [right, padY + 18],
   });
@@ -161,6 +167,8 @@ const MapOverlay: React.FC<IMapOverlayProps> = props => {
   const groups = projectedClusters(map, points);
   const boxes = groups.map(({x, y, places}) => ({x, y, w: places.length === 1 ? 42 : 100, h: 44}));
   boxes.push({x: width - 32, y: 80, w: 68, h: 150});
+  // В нижних углах карты находятся линейка масштаба и ссылка на источник карты.
+  boxes.push({x: 60, y: height - 22, w: 120, h: 28}, {x: width - 68, y: height - 14, w: 136, h: 28});
   const labels = groups.map(({places, x, y}) => labelPosition(places, {x, y}, boxes, width, height));
   const names = new Set(points.map(point => point.name));
   const km = map.distance(map.containerPointToLatLng([0, height / 2]), map.containerPointToLatLng([85, height / 2])) / 1000;
