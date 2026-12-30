@@ -104,6 +104,8 @@ export const Atlas: React.FC<IAtlasProps> = props => {
         <a href="https://leafletjs.com/" target="_blank" rel="noreferrer">Leaflet</a>
         <span> · </span>
         <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>
+        <span> · </span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
       </div>
       {error && <p className="atlas-error" role="alert">Фон карты не загрузился. Места доступны в списке.</p>}
     </div>
@@ -165,14 +167,17 @@ const MapOverlay: React.FC<IMapOverlayProps> = props => {
   const {x: width, y: height} = map.getSize();
   const zoom = map.getZoom();
   const groups = projectedClusters(map, points);
-  const boxes = groups.map(({x, y, places}) => ({x, y, w: places.length === 1 ? 42 : 100, h: 44}));
-  boxes.push({x: width - 32, y: 80, w: 68, h: 150});
-  // В нижних углах карты находятся линейка масштаба и ссылка на источник карты.
-  boxes.push({x: 60, y: height - 22, w: 120, h: 28}, {x: width - 68, y: height - 14, w: 136, h: 28});
-  const labels = groups.map(({places, x, y}) => labelPosition(places, {x, y}, boxes, width, height));
-  const names = new Set(points.map(point => point.name));
   const km = map.distance(map.containerPointToLatLng([0, height / 2]), map.containerPointToLatLng([85, height / 2])) / 1000;
   const scale = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1].find(n => n <= km) ?? 1;
+  const scaleWidth = km > 0 ? 85 * scale / km : 0;
+  const scaleBottom = width < scaleWidth + 256 ? 32 : 14;
+  const boxes = groups.map(({x, y, places}) => ({x, y, w: places.length === 1 ? 42 : 100, h: 44}));
+  boxes.push({x: width - 32, y: 80, w: 68, h: 150});
+  // На узкой карте линейка поднимается выше ссылок на источники.
+  boxes.push({x: 12 + scaleWidth / 2, y: height - scaleBottom - 9, w: scaleWidth + 20, h: 28});
+  boxes.push({x: width - 120, y: height - 14, w: 240, h: 28});
+  const labels = groups.map(({places, x, y}) => labelPosition(places, {x, y}, boxes, width, height));
+  const names = new Set(points.map(point => point.name));
 
   useLayoutEffect(() => {
     const _render = (): void => setView(value => value + 1);
@@ -223,7 +228,7 @@ const MapOverlay: React.FC<IMapOverlayProps> = props => {
           </button>
         );
       })}
-      {km > 0 && <span className="atlas-scale" style={{width: 85 * scale / km}}>{scale} км</span>}
+      {km > 0 && <span className="atlas-scale" style={{width: scaleWidth, bottom: scaleBottom}}>{scale} км</span>}
     </>
   );
 };

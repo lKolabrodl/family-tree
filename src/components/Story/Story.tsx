@@ -19,12 +19,8 @@ export const Story: React.FC<IStoryProps> = ({profile, enlarge, openDocument}) =
         skipHtml
         components={{
           img: ({src, alt}) => {
-            let file = String(src || '');
-            try {
-              file = decodeURIComponent(file);
-            } catch {
-              return null;
-            }
+            const file = mediaName(String(src || ''));
+            if (file === undefined) return null;
             const entry = files.get(file);
             if (!entry) return alt ? <em>{alt}</em> : null;
             const {item, label, open} = entry;
@@ -34,12 +30,11 @@ export const Story: React.FC<IStoryProps> = ({profile, enlarge, openDocument}) =
               </button>
             );
           },
-          a: ({href, children}) =>
-            /^https?:\/\//i.test(href || '') ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
-            ) : (
-              <>{children}</>
-            ),
+          a: ({href = '', children}) => {
+            const url = /^https?:\/\//i.test(href) ? href : files.get(mediaName(href) ?? '')?.item.url;
+            if (!url) return <>{children}</>;
+            return <a href={url} target="_blank" rel="noopener noreferrer">{children}</a>;
+          },
         }}
       >
         {profile.story}
@@ -49,3 +44,11 @@ export const Story: React.FC<IStoryProps> = ({profile, enlarge, openDocument}) =
 };
 
 export default Story;
+
+function mediaName(src: string): string | undefined {
+  try {
+    return decodeURIComponent(src);
+  } catch {
+    return undefined;
+  }
+}

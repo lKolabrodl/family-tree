@@ -24,13 +24,15 @@ test('Подложка запрашивается только при откры
   fetchMock.mockImplementationOnce((_, options) => new Promise<Response>((_, reject) => {
     options?.signal?.addEventListener('abort', () => reject(options.signal?.reason), {once: true});
   }));
+  respondWith({features: []});
   render(<App />);
   const button = await screen.findByRole('button', {name: 'Карта'});
   expect(fetchMock).toHaveBeenCalledTimes(1);
   await user.click(button);
   await screen.findByRole('region', {name: 'Карта семьи'});
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
   const signal = fetchMock.mock.calls[1][1]?.signal;
+  expect(fetchMock.mock.calls[2][1]?.signal).toBe(signal);
   expect(signal?.aborted).toBe(false);
   await user.click(screen.getByRole('button', {name: 'Древо'}));
   expect(signal?.aborted).toBe(true);
@@ -49,6 +51,7 @@ test('Близкие города на карте раскрываются по 
     vera: {...vera, birthPlace: 'north'},
   }});
   respondWith({features: [], cities: []});
+  respondWith({features: []});
   render(<App />);
   const map = within(await screen.findByRole('region', {name: 'Карта семьи'}));
   const group = /Приблизить 2 места .*Пушкин/;
@@ -88,6 +91,7 @@ test('Четыре близкие деревни раскрываются в о�
   const residences = Object.keys(places).map(city => ({city}));
   respondWith({...tree, places, people: {...tree.people, anna: {...anna, residences}}});
   respondWith({features: [], cities: []});
+  respondWith({features: []});
   render(<App />);
   const map = within(await screen.findByRole('region', {name: 'Карта семьи'}));
   await user.click(await map.findByRole('button', {name: /Приблизить 4 места/}));
