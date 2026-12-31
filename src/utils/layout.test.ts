@@ -76,6 +76,51 @@ test('Дети одного родителя занимают соседние �
   }
 });
 
+test('Два брака связывают три ветви без пересечений, даже если для этого нужно переставить предков', () => {
+  // Дети семьи B образуют пары с детьми A и C. Ветвь B должна оказаться между A и C во всех поколениях.
+  const tree = {
+    rootId: 'aSon',
+    rows: [
+      ['grandpaA', 'grandpaB', 'grandpaC'],
+      ['a', 'wife', 'b', 'c'],
+      ['aSon', 'bDaughter', 'bSon', 'cDaughter', 'aYounger', 'cYounger'],
+    ],
+    people: {
+      grandpaA: person('grandpaA'), grandpaB: person('grandpaB'), grandpaC: person('grandpaC'),
+      a: person('a', {father: 'grandpaA'}), wife: person('wife'),
+      b: person('b', {father: 'grandpaB'}), c: person('c', {father: 'grandpaC'}),
+      aSon: person('aSon', {father: 'a', mother: 'wife', birthYear: 1970, partners: ['bDaughter']}),
+      bDaughter: person('bDaughter', {father: 'b', partners: ['aSon']}),
+      bSon: person('bSon', {father: 'b', birthYear: 1972, partners: ['cDaughter']}),
+      cDaughter: person('cDaughter', {father: 'c', partners: ['bSon']}),
+      aYounger: person('aYounger', {father: 'a', mother: 'wife', birthYear: 1974}),
+      cYounger: person('cYounger', {father: 'c', birthYear: 1975}),
+    },
+  };
+  const original = structuredClone(tree);
+  const scene = layout(tree, tree.rootId, tree.rows.length, false);
+  assert.equal(scene.couples.length, 3);
+  assert.ok(scene.couples.every(pair => pair.adjacent));
+  const lines = [
+    ...scene.links.map(({a, child}) => ({x: a.x, child})),
+    ...scene.couples.flatMap(({a, b, children}) => children.map(child => ({x: (a.x + b.x) / 2, child}))),
+  ];
+  assert.equal(lines.length, 9);
+  for (const {x, child} of lines) {
+    for (const other of lines) {
+      if (child.row === other.child.row && x < other.x) assert.ok(child.x < other.child.x, child.key + ' / ' + other.child.key);
+    }
+  }
+  assert.equal(rowKeys(scene, 0)[1], 'grandpaB');
+  for (const small of [true, false]) {
+    const next = layout(tree, tree.rootId, tree.rows.length, small);
+    for (const row of tree.rows.keys()) {
+      assert.deepEqual(rowKeys(next, row), rowKeys(scene, row));
+    }
+  }
+  assert.deepEqual(tree, original);
+});
+
 test('Две пары с общим партнёром образуют одну цепочку независимо от порядка входных ID', () => {
   const people = {
     middle: person('middle', {partners: ['a', 'b']}),

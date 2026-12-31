@@ -1,4 +1,5 @@
 import type {ITree, IPerson} from './tree.ts';
+import {reduceCrossings} from './crossings.ts';
 import {surnameHue, surnameNumbers} from './surnames.ts';
 import type {CSSProperties} from 'react';
 
@@ -171,9 +172,9 @@ export function layout(tree: ITree & {selected?: ReadonlySet<number>; rows?: str
 }
 
 /** Один человек или цепочка партнёров, которые перемещаются вместе. Год задаёт порядок при равных позициях. */
-type IHousehold = {members: INode[]; year: number};
+export type IHousehold = {members: INode[]; year: number};
 /** Родители или дети узла в соседнем ряду. */
-type IRelatives = Map<INode, INode[]>;
+export type IRelatives = Map<INode, INode[]>;
 
 /**
  * Объединяет семьи одного ряда, если их потомки входят в одну ветвь следующего ряда.
@@ -288,6 +289,7 @@ function placeRows(rows: string[][], positions: Map<string, INode>, partners: Ma
     return households;
   });
 
+  reduceCrossings(ordered, parents, children, partners);
   const cols = Math.max(...rows.map(ids => ids.length));
   // Самый широкий ряд заполняет все колонки. От него идём в обе стороны, каждый раз
   // выравнивая новый ряд по уже зафиксированным координатам соседнего поколения.
